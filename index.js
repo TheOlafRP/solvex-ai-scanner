@@ -21,6 +21,7 @@ const MOMENTUM_ALERT_COOLDOWN = 15 * 60 * 1000;
 const MOMENTUM_MAX_AGE = 10 * 60 * 1000;
 
 let analyzedTokens = new Set();
+let notifiedTokens = new Set();
 let momentumHistory = new Map();
 let momentumAlerts = new Map();
 
@@ -45,6 +46,14 @@ function loadState() {
         : []
     );
 
+    // Old analyzed tokens are treated as already notified,
+    // preventing a flood of old alerts after this update.
+    notifiedTokens = new Set(
+      Array.isArray(saved.notifiedTokens)
+        ? saved.notifiedTokens
+        : [...analyzedTokens]
+    );
+
     momentumHistory = new Map(
       Array.isArray(saved.momentumHistory)
         ? saved.momentumHistory
@@ -59,6 +68,7 @@ function loadState() {
 
     console.log("Previous scanner state loaded.");
     console.log("Previously analyzed tokens:", analyzedTokens.size);
+    console.log("Previously notified tokens:", notifiedTokens.size);
     console.log("Momentum records:", momentumHistory.size);
 
   } catch (error) {
@@ -71,6 +81,7 @@ function saveState() {
   try {
     const state = {
       analyzedTokens: [...analyzedTokens].slice(-5000),
+      notifiedTokens: [...notifiedTokens].slice(-10000),
       momentumHistory: [...momentumHistory.entries()],
       momentumAlerts: [...momentumAlerts.entries()],
       updatedAt: new Date().toISOString()
@@ -91,7 +102,6 @@ function saveState() {
   }
 }
 
-// Load saved data before starting the scanner.
 loadState();
 
 // ==========================================
@@ -110,7 +120,9 @@ async function sendTelegram(message) {
     `https://api.telegram.org/bot${token}/sendMessage`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         chat_id: chatId,
         text: message
@@ -272,6 +284,38 @@ Score: 1-3 weak/risky, 4-6 average, 7-8 interesting, 9-10 very strong.
 }
 
 // ==========================================
+// NEW TOKEN TELEGRAM ALERT
+// ==========================================
+
+async function notifyNewToken(data) {
+  if (notifiedTokens.has(data.address)) {
+    return;
+  }
+
+  const message =
+    `🆕 NEW SOLANA TOKEN FOUND\n\n` +
+    `Coin: ${data.name} (${data.symbol})\n` +
+    `Price: $${data.price}\n` +
+    `Liquidity: $${data.liquidity.toFixed(2)}\n` +
+    `24h Volume: $${data.volume.toFixed(2)}\n` +
+    `5m Volume: $${data.volumeM5.toFixed(2)}\n` +
+    `DEX: ${data.dex}\n` +
+    `Pair Age: ${data.ageMinutes ?? "Unknown"} minutes\n\n` +
+    `Address:\n${data.address}\n\n` +
+    `DexScreener: ${data.url}\n\n` +
+    `⏳ Checking filters and security...\n` +
+    `⚠️ New token notification only. Not a buy signal.`;
+
+  await sendTelegram(message);
+
+  // Mark only after Telegram confirms successful delivery.
+  notifiedTokens.add(data.address);
+  saveState();
+
+  console.log("New token notification sent to Telegram!");
+}
+
+// ==========================================
 // EARLY MOMENTUM TRACKER
 // ==========================================
 
@@ -292,7 +336,6 @@ async function checkMomentum(data) {
     return;
   }
 
-  // Ignore old snapshots so stale data cannot trigger alerts.
   if (now - previous.timestamp > MOMENTUM_MAX_AGE) {
     return;
   }
@@ -400,6 +443,7 @@ async function scanSolana() {
       const liquidity = Number(pair.liquidity?.usd || 0);
       const volume = Number(pair.volume?.h24 || 0);
       const url = pair.url || "N/A";
+      const dex = pair.dexId || "Unknown";
 
       const priceChangeM5 = Number(pair.priceChange?.m5 || 0);
       const priceChangeH1 = Number(pair.priceChange?.h1 || 0);
@@ -426,13 +470,6 @@ async function scanSolana() {
         ? volumeM5 / previousAverageM5
         : null;
 
-      if (
-        liquidity < MIN_LIQUIDITY ||
-        volume < MIN_VOLUME
-      ) {
-        continue;
-      }
-
       const createdAt = Number(pair.pairCreatedAt || 0);
 
       const ageMinutes = createdAt
@@ -443,6 +480,8 @@ async function scanSolana() {
 
       console.log("--------------------------------");
       console.log(`Candidate: ${name} (${symbol})`);
+      console.log("Liquidity:", liquidity);
+      console.log("24h volume:", volume);
       console.log("5m volume:", volumeM5);
       console.log("5m price change:", priceChangeM5 + "%");
       console.log("1h price change:", priceChangeH1 + "%");
@@ -453,6 +492,31 @@ async function scanSolana() {
       console.log("Sells:", sellsM5);
       console.log("Buy pressure:", buyPressureM5);
       console.log("Volume acceleration:", volumePaceRatio);
+
+      // ======================================
+      // 1. NOTIFY EVERY NEW TOKEN FOUND
+      // ======================================
+
+      try {
+        await notifyNewToken({
+          address,
+          name,
+          symbol,
+          price,
+          liquidity,
+          volume,
+          volumeM5,
+          dex,
+          ageMinutes,
+          url
+        });
+      } catch (error) {
+        console.log("New token Telegram error:", error.message);
+      }
+
+      // ======================================
+      // 2. MOMENTUM TRACKING
+      // ======================================
 
       try {
         await checkMomentum({
@@ -468,10 +532,28 @@ async function scanSolana() {
         console.log("Momentum Telegram error:", error.message);
       }
 
+      // ======================================
+      // 3. BASIC FILTER
+      // ======================================
+
+      if (
+        liquidity < MIN_LIQUIDITY ||
+        volume < MIN_VOLUME
+      ) {
+        console.log("Coin did not pass minimum liquidity/volume filter.");
+        continue;
+      }
+
+      console.log("Coin passed basic liquidity and volume filters.");
+
       if (analyzedTokens.has(address)) {
         console.log("Already analyzed. Continuing momentum tracking.");
         continue;
       }
+
+      // ======================================
+      // 4. RUGCHECK
+      // ======================================
 
       let rugCheck;
 
@@ -483,7 +565,7 @@ async function scanSolana() {
 
       } catch (error) {
         console.log("RugCheck unavailable:", error.message);
-        console.log("Skipping token.");
+        console.log("Skipping AI analysis.");
         continue;
       }
 
@@ -521,13 +603,17 @@ async function scanSolana() {
         continue;
       }
 
+      // ======================================
+      // 5. AI ANALYSIS
+      // ======================================
+
       const token = {
         name,
         symbol,
         price,
         liquidity,
         volume,
-        dex: pair.dexId || "Unknown",
+        dex,
         ageMinutes,
         volumeM5,
         volumeH1,
@@ -597,7 +683,11 @@ async function scanSolana() {
           `⚠️ AI evaluation is not a buy signal.`;
 
         await sendTelegram(telegramReport);
-        console.log("Report sent to Telegram!");
+        console.log("AI report sent to Telegram!");
+
+        // ==================================
+        // 6. AI CANDIDATE ALERT
+        // ==================================
 
         if (
           analysis.score >= 7 &&
@@ -628,6 +718,10 @@ async function scanSolana() {
         } else {
           console.log("Coin did not pass the AI filter.");
         }
+
+        // ==================================
+        // 7. EARLY GEM ALERT
+        // ==================================
 
         if (isEarlyGem) {
           const earlyGemMessage =
@@ -675,6 +769,7 @@ console.log("SOLVEX AI SCANNER STARTED");
 console.log("Groq AI enabled.");
 console.log("RugCheck enabled.");
 console.log("Telegram notifications enabled.");
+console.log("New Token Alerts enabled.");
 console.log("Early Gem Detector enabled.");
 console.log("Early Momentum Tracker enabled.");
 console.log("Persistent scanner state enabled.");

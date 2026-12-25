@@ -3,42 +3,103 @@
     "Gav85iNzhYZgdsxMWBrk4ttYSwVwwfJHob7unGE6pump",
     "DyaSRfkpsrCp86r1K41s3VAghh5ikffSuxbUeA9pump",
     "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
-    "BsdMaUepAxXymFEuKEmtkQo8VvFu3r35jGrpxPeEpump"
+    "BsdMaUepAxXymFEuKEmtkQo8VvFu3r35jGrpxPeEpump",
+    "2tFdPxVrPp3z6rpfxe3jRnE6zy6mNgxFPrRhNyJPpump"
+  ],
+  "notifiedTokens": [
+    "Gav85iNzhYZgdsxMWBrk4ttYSwVwwfJHob7unGE6pump",
+    "DyaSRfkpsrCp86r1K41s3VAghh5ikffSuxbUeA9pump",
+    "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
+    "BsdMaUepAxXymFEuKEmtkQo8VvFu3r35jGrpxPeEpump",
+    "2tFdPxVrPp3z6rpfxe3jRnE6zy6mNgxFPrRhNyJPpump",
+    "6zKQyyENAn3jVWEQ9Z5WL51kUoxKhy1vS2rXbbTypump",
+    "DEFvuEAd15HA9xjJpg7WAKBKirJpaxJ1ox5ha7KPpump",
+    "AgqjN3Hoozbk3Y8H7rJEzkwmnJLwU5GWuvT1wiJpump",
+    "8jcK8H4bMP9PLiQiFS77MjHVb4mQjCLERnR2bDMHpump",
+    "94Xt5ED9qFMkUTVNSFTZ6jLehW7sSn4uFwbBiJRopump"
   ],
   "momentumHistory": [
     [
       "Gav85iNzhYZgdsxMWBrk4ttYSwVwwfJHob7unGE6pump",
       {
-        "volumeM5": 32.52,
+        "volumeM5": 35.56,
         "buysM5": 0,
-        "timestamp": 1798233111872
+        "timestamp": 1798233450922
       }
     ],
     [
       "DyaSRfkpsrCp86r1K41s3VAghh5ikffSuxbUeA9pump",
       {
-        "volumeM5": 35500.81,
-        "buysM5": 662,
-        "timestamp": 1798232610818
+        "volumeM5": 6684.88,
+        "buysM5": 130,
+        "timestamp": 1798233450925
       }
     ],
     [
       "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
       {
-        "volumeM5": 11635.2,
-        "buysM5": 916,
-        "timestamp": 1798233111873
+        "volumeM5": 18081.61,
+        "buysM5": 1118,
+        "timestamp": 1798233450927
       }
     ],
     [
       "BsdMaUepAxXymFEuKEmtkQo8VvFu3r35jGrpxPeEpump",
       {
-        "volumeM5": 10326.14,
-        "buysM5": 785,
-        "timestamp": 1798233111873
+        "volumeM5": 6476.61,
+        "buysM5": 714,
+        "timestamp": 1798233450931
+      }
+    ],
+    [
+      "2tFdPxVrPp3z6rpfxe3jRnE6zy6mNgxFPrRhNyJPpump",
+      {
+        "volumeM5": 52221.88,
+        "buysM5": 1511,
+        "timestamp": 1798233450917
+      }
+    ],
+    [
+      "6zKQyyENAn3jVWEQ9Z5WL51kUoxKhy1vS2rXbbTypump",
+      {
+        "volumeM5": 10317.15,
+        "buysM5": 273,
+        "timestamp": 1798233450918
+      }
+    ],
+    [
+      "DEFvuEAd15HA9xjJpg7WAKBKirJpaxJ1ox5ha7KPpump",
+      {
+        "volumeM5": 4.37,
+        "buysM5": 1,
+        "timestamp": 1798233450920
+      }
+    ],
+    [
+      "AgqjN3Hoozbk3Y8H7rJEzkwmnJLwU5GWuvT1wiJpump",
+      {
+        "volumeM5": 466.45,
+        "buysM5": 14,
+        "timestamp": 1798233450924
+      }
+    ],
+    [
+      "8jcK8H4bMP9PLiQiFS77MjHVb4mQjCLERnR2bDMHpump",
+      {
+        "volumeM5": 152.82,
+        "buysM5": 1,
+        "timestamp": 1798233450929
+      }
+    ],
+    [
+      "94Xt5ED9qFMkUTVNSFTZ6jLehW7sSn4uFwbBiJRopump",
+      {
+        "volumeM5": 319.62,
+        "buysM5": 14,
+        "timestamp": 1798233450933
       }
     ]
   ],
   "momentumAlerts": [],
-  "updatedAt": "2026-12-25T21:11:51.874Z"
+  "updatedAt": "2026-12-25T21:17:30.935Z"
 }
