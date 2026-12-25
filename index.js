@@ -1,5 +1,7 @@
 
 require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
 
 const API = "https://api.dexscreener.com";
 const GROQ_API = "https://api.groq.com/openai/v1/chat/completions";
@@ -12,14 +14,85 @@ const MIN_LIQUIDITY = 10000;
 const MIN_VOLUME = 25000;
 const SCAN_INTERVAL = 30000;
 
-const analyzedTokens = new Set();
-const momentumHistory = new Map();
-const momentumAlerts = new Map();
-
-let scanning = false;
+const STATE_FILE = path.join(__dirname, "scanner-state.json");
 
 const MOMENTUM_MIN_GROWTH = 1.5;
 const MOMENTUM_ALERT_COOLDOWN = 15 * 60 * 1000;
+const MOMENTUM_MAX_AGE = 10 * 60 * 1000;
+
+let analyzedTokens = new Set();
+let momentumHistory = new Map();
+let momentumAlerts = new Map();
+
+let scanning = false;
+
+// ==========================================
+// PERSISTENT STATE
+// ==========================================
+
+function loadState() {
+  try {
+    if (!fs.existsSync(STATE_FILE)) {
+      console.log("No previous scanner state found. Starting fresh.");
+      return;
+    }
+
+    const saved = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+
+    analyzedTokens = new Set(
+      Array.isArray(saved.analyzedTokens)
+        ? saved.analyzedTokens
+        : []
+    );
+
+    momentumHistory = new Map(
+      Array.isArray(saved.momentumHistory)
+        ? saved.momentumHistory
+        : []
+    );
+
+    momentumAlerts = new Map(
+      Array.isArray(saved.momentumAlerts)
+        ? saved.momentumAlerts
+        : []
+    );
+
+    console.log("Previous scanner state loaded.");
+    console.log("Previously analyzed tokens:", analyzedTokens.size);
+    console.log("Momentum records:", momentumHistory.size);
+
+  } catch (error) {
+    console.error("Could not load scanner state:", error.message);
+    console.log("Starting with empty state.");
+  }
+}
+
+function saveState() {
+  try {
+    const state = {
+      analyzedTokens: [...analyzedTokens].slice(-5000),
+      momentumHistory: [...momentumHistory.entries()],
+      momentumAlerts: [...momentumAlerts.entries()],
+      updatedAt: new Date().toISOString()
+    };
+
+    const temporaryFile = STATE_FILE + ".tmp";
+
+    fs.writeFileSync(
+      temporaryFile,
+      JSON.stringify(state, null, 2),
+      "utf8"
+    );
+
+    fs.renameSync(temporaryFile, STATE_FILE);
+
+  } catch (error) {
+    console.error("Could not save scanner state:", error.message);
+  }
+}
+
+// Load saved data before starting the scanner.
+loadState();
 
 // ==========================================
 // TELEGRAM
@@ -30,7 +103,7 @@ async function sendTelegram(message) {
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
-    throw new Error("Missing Telegram configuration in .env");
+    throw new Error("Missing Telegram configuration");
   }
 
   const response = await fetch(
@@ -89,7 +162,7 @@ async function analyzeWithAI(token) {
   const apiKey = process.env.GROQ_API_KEY;
 
   if (!apiKey) {
-    throw new Error("Missing GROQ_API_KEY in .env");
+    throw new Error("Missing GROQ_API_KEY");
   }
 
   const prompt = `
@@ -204,27 +277,31 @@ Score: 1-3 weak/risky, 4-6 average, 7-8 interesting, 9-10 very strong.
 
 async function checkMomentum(data) {
   const previous = momentumHistory.get(data.address);
+  const now = Date.now();
 
   const current = {
     volumeM5: data.volumeM5,
     buysM5: data.buysM5,
-    timestamp: Date.now()
+    timestamp: now
   };
 
-  // Save current snapshot for the next scan.
   momentumHistory.set(data.address, current);
+  saveState();
 
-  // First observation: nothing to compare yet.
   if (!previous || previous.volumeM5 <= 0) {
     return;
   }
 
-  const growth = current.volumeM5 / previous.volumeM5;
+  // Ignore old snapshots so stale data cannot trigger alerts.
+  if (now - previous.timestamp > MOMENTUM_MAX_AGE) {
+    return;
+  }
 
+  const growth = current.volumeM5 / previous.volumeM5;
   const lastAlert = momentumAlerts.get(data.address) || 0;
 
   const cooldownFinished =
-    Date.now() - lastAlert >= MOMENTUM_ALERT_COOLDOWN;
+    now - lastAlert >= MOMENTUM_ALERT_COOLDOWN;
 
   const momentumDetected =
     growth >= MOMENTUM_MIN_GROWTH &&
@@ -253,7 +330,8 @@ async function checkMomentum(data) {
 
   await sendTelegram(message);
 
-  momentumAlerts.set(data.address, Date.now());
+  momentumAlerts.set(data.address, now);
+  saveState();
 
   console.log("Early Momentum alert sent to Telegram!");
 }
@@ -305,8 +383,6 @@ async function scanSolana() {
     }
 
     const pairs = await detailsResponse.json();
-
-    // Avoid processing the same token twice in one scan.
     const processedThisScan = new Set();
 
     for (const pair of pairs) {
@@ -325,13 +401,11 @@ async function scanSolana() {
       const volume = Number(pair.volume?.h24 || 0);
       const url = pair.url || "N/A";
 
-      // PRICE MOVEMENT
       const priceChangeM5 = Number(pair.priceChange?.m5 || 0);
       const priceChangeH1 = Number(pair.priceChange?.h1 || 0);
       const priceChangeH6 = Number(pair.priceChange?.h6 || 0);
       const priceChangeH24 = Number(pair.priceChange?.h24 || 0);
 
-      // MARKET ACTIVITY
       const volumeM5 = Number(pair.volume?.m5 || 0);
       const volumeH1 = Number(pair.volume?.h1 || 0);
 
@@ -344,7 +418,6 @@ async function scanSolana() {
         ? (buysM5 / totalTradesM5) * 100
         : null;
 
-      // VOLUME COMPARISON
       const previousAverageM5 = volumeH1 > volumeM5
         ? (volumeH1 - volumeM5) / 11
         : 0;
@@ -353,7 +426,6 @@ async function scanSolana() {
         ? volumeM5 / previousAverageM5
         : null;
 
-      // BASIC FILTERS
       if (
         liquidity < MIN_LIQUIDITY ||
         volume < MIN_VOLUME
@@ -382,7 +454,6 @@ async function scanSolana() {
       console.log("Buy pressure:", buyPressureM5);
       console.log("Volume acceleration:", volumePaceRatio);
 
-      // MOMENTUM CHECK ON EVERY SCAN
       try {
         await checkMomentum({
           address,
@@ -397,13 +468,11 @@ async function scanSolana() {
         console.log("Momentum Telegram error:", error.message);
       }
 
-      // AI ANALYSIS ONLY ONCE PER TOKEN
       if (analyzedTokens.has(address)) {
         console.log("Already analyzed. Continuing momentum tracking.");
         continue;
       }
 
-      // RUGCHECK
       let rugCheck;
 
       try {
@@ -418,14 +487,12 @@ async function scanSolana() {
         continue;
       }
 
-      // RISK CHECK
       const seriousRisks = rugCheck.risks.filter(risk =>
         ["danger", "warn"].includes(
           String(risk.level).toLowerCase()
         )
       );
 
-      // RUGCHECK BLOCKED NOTIFICATION
       if (seriousRisks.length > 0) {
         const blockedMessage =
           `⚠️ TOKEN BLOCKED BY RUGCHECK\n\n` +
@@ -450,10 +517,10 @@ async function scanSolana() {
         }
 
         analyzedTokens.add(address);
+        saveState();
         continue;
       }
 
-      // PREPARE TOKEN DATA FOR AI
       const token = {
         name,
         symbol,
@@ -475,16 +542,14 @@ async function scanSolana() {
         rugCheck
       };
 
-      // AI ANALYSIS
       try {
         console.log("Starting AI analysis...");
 
         const analysis = await analyzeWithAI(token);
 
-        // Mark analyzed so repeated scans do not call AI again.
         analyzedTokens.add(address);
+        saveState();
 
-        // EARLY GEM DETECTOR
         const isEarlyGem =
           liquidity >= 15000 &&
           volume >= 30000 &&
@@ -506,7 +571,6 @@ async function scanSolana() {
         console.log("AI Verdict:", analysis.verdict);
         console.log("Early Gem:", isEarlyGem);
 
-        // REPORT FOR EVERY AI-ANALYZED TOKEN
         const telegramReport =
           `🔍 ANALYZED SOLANA TOKEN\n\n` +
           `Coin: ${name} (${symbol})\n` +
@@ -535,7 +599,6 @@ async function scanSolana() {
         await sendTelegram(telegramReport);
         console.log("Report sent to Telegram!");
 
-        // SOLVEX AI CANDIDATE ALERT
         if (
           analysis.score >= 7 &&
           analysis.risk !== "high" &&
@@ -566,7 +629,6 @@ async function scanSolana() {
           console.log("Coin did not pass the AI filter.");
         }
 
-        // EARLY GEM TELEGRAM ALERT
         if (isEarlyGem) {
           const earlyGemMessage =
             `💎 EARLY GEM ALERT\n\n` +
@@ -601,6 +663,7 @@ async function scanSolana() {
 
   } finally {
     scanning = false;
+    saveState();
   }
 }
 
@@ -614,9 +677,28 @@ console.log("RugCheck enabled.");
 console.log("Telegram notifications enabled.");
 console.log("Early Gem Detector enabled.");
 console.log("Early Momentum Tracker enabled.");
+console.log("Persistent scanner state enabled.");
+
 console.log(`Minimum liquidity: $${MIN_LIQUIDITY}`);
 console.log(`Minimum 24h volume: $${MIN_VOLUME}`);
-console.log(`Interval: ${SCAN_INTERVAL / 1000} seconds`);
 
-scanSolana();
-setInterval(scanSolana, SCAN_INTERVAL);
+if (process.env.GITHUB_ACTIONS === "true") {
+  console.log("Running one-time GitHub Actions scan...");
+
+  scanSolana()
+    .then(() => {
+      saveState();
+      console.log("GitHub Actions scan finished.");
+      process.exit(0);
+    })
+    .catch(error => {
+      console.error("GitHub Actions failed:", error);
+      process.exit(1);
+    });
+
+} else {
+  console.log(`Interval: ${SCAN_INTERVAL / 1000} seconds`);
+
+  scanSolana();
+  setInterval(scanSolana, SCAN_INTERVAL);
+}

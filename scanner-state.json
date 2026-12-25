@@ -1,0 +1,44 @@
+{
+  "analyzedTokens": [
+    "Gav85iNzhYZgdsxMWBrk4ttYSwVwwfJHob7unGE6pump",
+    "DyaSRfkpsrCp86r1K41s3VAghh5ikffSuxbUeA9pump",
+    "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
+    "BsdMaUepAxXymFEuKEmtkQo8VvFu3r35jGrpxPeEpump"
+  ],
+  "momentumHistory": [
+    [
+      "Gav85iNzhYZgdsxMWBrk4ttYSwVwwfJHob7unGE6pump",
+      {
+        "volumeM5": 123.21,
+        "buysM5": 4,
+        "timestamp": 1798232610816
+      }
+    ],
+    [
+      "DyaSRfkpsrCp86r1K41s3VAghh5ikffSuxbUeA9pump",
+      {
+        "volumeM5": 35500.81,
+        "buysM5": 662,
+        "timestamp": 1798232610818
+      }
+    ],
+    [
+      "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
+      {
+        "volumeM5": 13016.97,
+        "buysM5": 857,
+        "timestamp": 1798232610820
+      }
+    ],
+    [
+      "BsdMaUepAxXymFEuKEmtkQo8VvFu3r35jGrpxPeEpump",
+      {
+        "volumeM5": 20129.61,
+        "buysM5": 751,
+        "timestamp": 1798232610822
+      }
+    ]
+  ],
+  "momentumAlerts": [],
+  "updatedAt": "2026-12-25T21:03:30.824Z"
+}
