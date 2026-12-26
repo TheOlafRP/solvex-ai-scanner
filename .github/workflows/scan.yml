@@ -15,223 +15,1170 @@ concurrency:
 
 jobs:
   scanner:
-    name: SOLVEX AI Market Scanner
+
+    name: SOLVEX AI Scanner
 
     runs-on: ubuntu-latest
 
-    timeout-minutes: 10
+    timeout-minutes: 8
 
     steps:
-
-      # ==========================================
-      # CHECKOUT REPOSITORY
-      # ==========================================
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
-          persist-credentials: true
-
-      # ==========================================
-      # NODE.JS
-      # ==========================================
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Check Node.js
-        run: |
-          echo "================================"
-          echo "SOLVEX AI SCANNER"
-          echo "================================"
-
-          node --version
-          npm --version
-
-          echo "Current UTC time:"
-          date -u
-
-      # ==========================================
-      # FIND SCANNER FILE
-      # ==========================================
-
-      - name: Detect scanner file
+      - name: Create SOLVEX Scanner
         shell: bash
         run: |
-          set -euo pipefail
+          cat > .solvex-scanner.cjs <<'SOLVEX'
 
-          if [ -f scanner.cjs ]; then
-
-            echo "SCANNER_FILE=scanner.cjs" >> "$GITHUB_ENV"
-            echo "Found scanner.cjs"
-
-          elif [ -f scanner.js ]; then
-
-            echo "SCANNER_FILE=scanner.js" >> "$GITHUB_ENV"
-            echo "Found scanner.js"
-
-          elif [ -f index.js ]; then
-
-            echo "SCANNER_FILE=index.js" >> "$GITHUB_ENV"
-            echo "Found index.js"
-
-          elif [ -f bot.js ]; then
-
-            echo "SCANNER_FILE=bot.js" >> "$GITHUB_ENV"
-            echo "Found bot.js"
-
-          else
-
-            echo "::error::Scanner JavaScript file not found."
-            exit 1
-
-          fi
-
-      # ==========================================
-      # VALIDATE JAVASCRIPT
-      # ==========================================
-
-      - name: Validate JavaScript syntax
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          cp "$SCANNER_FILE" .solvex-runtime.cjs
-
-          node --check .solvex-runtime.cjs
-
-          echo "JavaScript syntax is valid."
-
-      # ==========================================
-      # CHECK SECRETS
-      # ==========================================
-
-      - name: Verify configuration
-        shell: bash
-
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-
-          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
-
-        run: |
-          set -euo pipefail
-
-          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
-            echo "::error::Missing TELEGRAM_BOT_TOKEN"
-            exit 1
-          fi
-
-          if [ -z "$TELEGRAM_CHAT_ID" ]; then
-            echo "::error::Missing TELEGRAM_CHAT_ID"
-            exit 1
-          fi
-
-          echo "Telegram configuration found."
-
-          if [ -n "$GROQ_API_KEY" ]; then
-            echo "Groq AI enabled."
-          else
-            echo "::warning::Groq API key missing."
-          fi
-
-          if [ -n "$XAI_API_KEY" ]; then
-            echo "Grok AI enabled."
-          else
-            echo "::warning::Grok API key missing."
-          fi
-
-          if [ -n "$SOLANA_RPC_URL" ]; then
-            echo "Solana RPC enabled."
-          else
-            echo "::warning::Holder analysis disabled."
-          fi
-
-      # ==========================================
-      # RESTORE SCANNER STATE
-      # ==========================================
-
-      - name: Restore scanner state
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ -f scanner-state.json ]; then
-
-            echo "Previous scanner state found."
-
-            node <<'NODE'
           const fs = require("node:fs");
 
-          const state = JSON.parse(
-            fs.readFileSync(
-              "scanner-state.json",
-              "utf8"
-            )
+          const E = process.env;
+
+          const file = "scanner-state.json";
+
+          const s = fs.existsSync(file)
+            ? JSON.parse(
+                fs.readFileSync(file, "utf8")
+              )
+            : {};
+
+          const now = Date.now();
+
+          const slot = Math.floor(
+            now / 900000
           );
 
-          if (!state || typeof state !== "object") {
-            throw new Error("Invalid scanner state");
+          const dex =
+            "https://api.dexscreener.com";
+
+          const rpc =
+            E.SOLANA_RPC_URL ||
+            "https://api.mainnet.solana.com";
+
+          const cooldown = new Map(
+            s.cooldownMap || []
+          );
+
+          const errors = new Set();
+
+          const valid = address =>
+            typeof address === "string" &&
+            /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(
+              address
+            );
+
+          function save() {
+            fs.writeFileSync(
+              file + ".tmp",
+              JSON.stringify(s)
+            );
+
+            fs.renameSync(
+              file + ".tmp",
+              file
+            );
           }
 
-          console.log(
-            "Candidates:",
-            state.candidates?.length || 0
-          );
+          async function api(url, body, key) {
 
-          console.log(
-            "Sent signals:",
-            state.sentSignals?.length || 0
-          );
+            const response = await fetch(url, {
 
-          console.log(
-            "Cooldowns:",
-            state.cooldownMap?.length || 0
-          );
+              method: body ? "POST" : "GET",
 
-          console.log(
-            "Groq requests:",
-            state.aiRequestTimestamps?.length || 0
-          );
+              signal: AbortSignal.timeout(10000),
 
-          console.log(
-            "Grok requests:",
-            state.grokRequestTimestamps?.length || 0
-          );
+              headers: {
+                "Content-Type": "application/json",
 
-          console.log(
-            "Performance records:",
-            state.performanceTracker?.length || 0
-          );
+                ...(key
+                  ? {
+                      Authorization:
+                        "Bearer " + key
+                    }
+                  : {})
+              },
 
-          console.log(
-            "Last update:",
-            state.updatedAt || "Unknown"
-          );
-          NODE
+              body: body
+                ? JSON.stringify(body)
+                : undefined
+            });
 
-          else
+            if (!response.ok) {
+              throw Error(
+                "HTTP " + response.status
+              );
+            }
 
-            echo "No previous state found."
-            echo "Scanner will start fresh."
+            return response.json();
+          }
 
-          fi
+          async function attempt(name, fn) {
+            try {
+              return await fn();
+            } catch (error) {
 
-      # ==========================================
-      # RUN SOLVEX AI
-      # ==========================================
+              errors.add(name);
+
+              console.warn(
+                name,
+                /^HTTP \d+$/.test(error.message)
+                  ? error.message
+                  : "unavailable"
+              );
+
+              return null;
+            }
+          }
+
+          // =====================================
+          // SOLANA HOLDER ANALYSIS
+          // =====================================
+
+          async function holders(address) {
+
+            async function call(method) {
+
+              const result = await api(rpc, {
+                jsonrpc: "2.0",
+                id: 1,
+                method,
+                params: [address]
+              });
+
+              return result.result.value;
+            }
+
+            const [accounts, supply] =
+              await Promise.all([
+
+                call(
+                  "getTokenLargestAccounts"
+                ),
+
+                call(
+                  "getTokenSupply"
+                )
+              ]);
+
+            const top = accounts
+              .slice(0, 10)
+              .reduce(
+                (sum, account) =>
+                  sum + BigInt(account.amount),
+                0n
+              );
+
+            const total = BigInt(
+              supply.amount
+            );
+
+            if (
+              top <= 0n ||
+              top > total
+            ) {
+              throw Error(
+                "Invalid holder information"
+              );
+            }
+
+            return Number(
+              top * 10000n / total
+            ) / 100;
+          }
+
+          // =====================================
+          // GROQ + GROK AI
+          // =====================================
+
+          async function ai(data) {
+
+            const providers = [
+
+              [
+                "Groq",
+                E.GROQ_API_KEY,
+                E.GROQ_MODEL ||
+                  "openai/gpt-oss-120b",
+                "aiRequestTimestamps",
+                "https://api.groq.com/openai/v1/chat/completions"
+              ],
+
+              [
+                "Grok",
+                E.XAI_API_KEY,
+                E.GROK_MODEL ||
+                  "grok-4.7",
+                "grokRequestTimestamps",
+                "https://api.x.ai/v1/responses"
+              ]
+            ];
+
+            for (const [
+              name,
+              key,
+              model,
+              field,
+              url
+            ] of providers) {
+
+              const timestamps =
+                s[field] = (s[field] || [])
+                  .filter(
+                    x =>
+                      x > Date.now() - 86400000
+                  );
+
+              if (!key) continue;
+
+              if (timestamps.length >= 80) {
+
+                console.log(
+                  name,
+                  "Daily limit reached."
+                );
+
+                continue;
+              }
+
+              if (
+                Date.now() -
+                  (timestamps.at(-1) || 0)
+                < 60000
+              ) {
+                continue;
+              }
+
+              timestamps.push(Date.now());
+
+              save();
+
+              const result = await attempt(
+                name,
+                async () => {
+
+                  const prompt =
+                    "Evaluate Solana token market activity cautiously. " +
+                    "Do not predict guaranteed returns. " +
+                    "Consider liquidity, volume, buy pressure, " +
+                    "volatility and concentration. " +
+                    "Return only JSON with this structure: " +
+                    '{"score":0,"risk":"low","verdict":"INTERESTING"}. ' +
+                    "Score must be 0 to 10. " +
+                    "Risk must be low, medium or high. " +
+                    "Verdict must be INTERESTING or NOT INTERESTING. " +
+                    JSON.stringify(data);
+
+                  const response = await api(
+                    url,
+
+                    name === "Groq"
+
+                      ? {
+                          model,
+
+                          messages: [
+                            {
+                              role: "user",
+                              content: prompt
+                            }
+                          ]
+                        }
+
+                      : {
+                          model,
+                          input: prompt
+                        },
+
+                    key
+                  );
+
+                  const content =
+                    response.choices?.[0]
+                      ?.message?.content ||
+
+                    response.output
+                      .flatMap(
+                        item =>
+                          item.content || []
+                      )
+                      .find(
+                        item =>
+                          item.type ===
+                          "output_text"
+                      ).text;
+
+                  const match = content.match(
+                    /\{[\s\S]*\}/
+                  );
+
+                  if (!match) {
+                    throw Error(
+                      "Invalid AI response"
+                    );
+                  }
+
+                  const value = JSON.parse(
+                    match[0]
+                  );
+
+                  if (
+                    !Number.isFinite(
+                      value.score
+                    ) ||
+
+                    value.score < 0 ||
+
+                    value.score > 10 ||
+
+                    ![
+                      "low",
+                      "medium",
+                      "high"
+                    ].includes(value.risk) ||
+
+                    ![
+                      "INTERESTING",
+                      "NOT INTERESTING"
+                    ].includes(value.verdict)
+                  ) {
+                    throw Error(
+                      "Invalid AI result"
+                    );
+                  }
+
+                  console.log(
+                    "[AI]",
+                    name,
+                    value.score,
+                    value.risk
+                  );
+
+                  return {
+                    ...value,
+                    name
+                  };
+                }
+              );
+
+              if (result) {
+                return result;
+              }
+            }
+
+            return null;
+          }
+
+          // =====================================
+          // MAIN SCANNER
+          // =====================================
+
+          async function main() {
+
+            console.log(
+              "================================"
+            );
+
+            console.log(
+              "SOLVEX AI SCANNER"
+            );
+
+            console.log(
+              "================================"
+            );
+
+            console.log(
+              "UTC:",
+              new Date().toISOString()
+            );
+
+            if (
+              !E.TELEGRAM_BOT_TOKEN ||
+              !E.TELEGRAM_CHAT_ID
+            ) {
+              throw Error(
+                "Missing Telegram secrets"
+              );
+            }
+
+            console.log(
+              "[CONFIG] Telegram enabled"
+            );
+
+            console.log(
+              "[CONFIG] RPC:",
+              E.SOLANA_RPC_URL
+                ? "Custom"
+                : "Public fallback"
+            );
+
+            console.log(
+              "[CONFIG] Groq:",
+              E.GROQ_API_KEY
+                ? "Enabled"
+                : "Disabled"
+            );
+
+            console.log(
+              "[CONFIG] Grok:",
+              E.XAI_API_KEY
+                ? "Enabled"
+                : "Disabled"
+            );
+
+            // Prevent duplicate messages
+
+            if (
+              s.sentSlot === slot ||
+
+              (
+                s.activeWindowId === slot &&
+                s.sentSignals?.length
+              )
+            ) {
+              console.log(
+                "[TELEGRAM] Already sent in this window."
+              );
+
+              return;
+            }
+
+            // Remove expired cooldowns
+
+            for (const [
+              address,
+              until
+            ] of cooldown) {
+
+              if (until <= now) {
+                cooldown.delete(address);
+              }
+            }
+
+            // =================================
+            // FETCH MARKET SOURCES
+            // =================================
+
+            const sources = await Promise.all(
+
+              [
+                "token-profiles/latest/v1",
+                "token-boosts/latest/v1",
+                "token-boosts/top/v1"
+              ].map(path =>
+
+                attempt(
+                  "DexScreener",
+                  () => api(
+                    dex + "/" + path
+                  )
+                )
+              )
+            );
+
+            const ids = [
+
+              ...new Set(
+
+                sources
+                  .filter(Array.isArray)
+                  .flat()
+
+                  .filter(token =>
+                    token?.chainId === "solana" &&
+                    valid(token.tokenAddress)
+                  )
+
+                  .map(
+                    token => token.tokenAddress
+                  )
+              )
+            ];
+
+            console.log(
+              "[TOKENS] Unique:",
+              ids.length
+            );
+
+            const best = new Map();
+
+            // =================================
+            // FETCH PAIRS
+            // =================================
+
+            for (
+              let i = 0;
+              i < ids.length;
+              i += 30
+            ) {
+
+              const batch = ids.slice(
+                i,
+                i + 30
+              );
+
+              const pairs = await attempt(
+
+                "DexScreener",
+
+                () => api(
+                  dex +
+                  "/tokens/v1/solana/" +
+                  batch.join(",")
+                )
+              );
+
+              if (!Array.isArray(pairs)) {
+                continue;
+              }
+
+              for (const pair of pairs) {
+
+                const address =
+                  pair?.baseToken?.address;
+
+                if (
+                  pair?.chainId !== "solana" ||
+                  !batch.includes(address) ||
+                  cooldown.has(address)
+                ) {
+                  continue;
+                }
+
+                const liquidity = Number(
+                  pair.liquidity?.usd
+                );
+
+                const previous =
+                  best.get(address);
+
+                if (
+                  Number.isFinite(liquidity) &&
+                  liquidity > 0 &&
+                  liquidity >
+                    Number(
+                      previous?.liquidity?.usd ||
+                      0
+                    )
+                ) {
+                  best.set(address, pair);
+                }
+              }
+            }
+
+            console.log(
+              "[PAIRS] Available:",
+              best.size
+            );
+
+            const jobs = [];
+
+            // =================================
+            // MARKET FILTERS
+            // =================================
+
+            for (const [
+              address,
+              pair
+            ] of best) {
+
+              const liquidity =
+                Number(pair.liquidity.usd);
+
+              const volume =
+                pair.volume?.m5;
+
+              const buys =
+                pair.txns?.m5?.buys;
+
+              const sells =
+                pair.txns?.m5?.sells;
+
+              const change5m =
+                pair.priceChange?.m5;
+
+              const change1h =
+                pair.priceChange?.h1 ??
+                change5m;
+
+              const price =
+                Number(pair.priceUsd);
+
+              if (
+                ![
+                  liquidity,
+                  volume,
+                  buys,
+                  sells,
+                  change5m,
+                  change1h,
+                  price
+                ].every(Number.isFinite)
+              ) {
+                continue;
+              }
+
+              if (
+                price <= 0 ||
+                buys < 0 ||
+                sells < 0
+              ) {
+                continue;
+              }
+
+              const trades = buys + sells;
+
+              if (trades <= 0) {
+                continue;
+              }
+
+              const buyPressure =
+                100 * buys / trades;
+
+              if (
+                liquidity < 12000 ||
+                volume < 500 ||
+                trades < 12 ||
+                buyPressure < 45 ||
+                change5m < -25 ||
+                change5m > 80 ||
+                change1h < -40 ||
+                liquidity / volume < 2.5
+              ) {
+                continue;
+              }
+
+              jobs.push({
+                address,
+                pair,
+                liquidity,
+                volume,
+                trades,
+                buyPressure,
+                change5m,
+                change1h
+              });
+            }
+
+            console.log(
+              "[FILTER] Candidates:",
+              jobs.length
+            );
+
+            const picks = [];
+
+            // =================================
+            // SECURITY CHECKS
+            // =================================
+
+            const ranked = jobs
+              .sort(
+                (a, b) =>
+                  b.volume - a.volume
+              )
+              .slice(0, 6);
+
+            for (const candidate of ranked) {
+
+              const {
+                address,
+                pair,
+                liquidity,
+                volume,
+                trades,
+                buyPressure,
+                change5m,
+                change1h
+              } = candidate;
+
+              const symbol = String(
+                pair.baseToken.symbol || ""
+              )
+                .replace(
+                  /[^a-zA-Z0-9_-]/g,
+                  ""
+                )
+                .slice(0, 22) || "TOKEN";
+
+              console.log(
+                "[CHECKING]",
+                symbol
+              );
+
+              const rug = await attempt(
+
+                "RugCheck",
+
+                () => api(
+                  "https://api.rugcheck.xyz/v1/tokens/" +
+                  address +
+                  "/report/summary"
+                )
+              );
+
+              if (
+                !Array.isArray(rug?.risks) ||
+                rug.rugged === true
+              ) {
+
+                console.log(
+                  "[SKIP]",
+                  symbol,
+                  "RugCheck unavailable or failed"
+                );
+
+                continue;
+              }
+
+              const dangerous = rug.risks.some(
+                risk =>
+
+                  ![
+                    "info",
+                    "low",
+                    "warn",
+                    "warning"
+                  ].includes(
+                    String(
+                      risk?.level
+                    ).toLowerCase()
+                  ) ||
+
+                  /mint authority|freeze authority|unlocked|honeypot|blacklist/i
+                    .test(risk?.name || "")
+              );
+
+              if (dangerous) {
+
+                console.log(
+                  "[SKIP]",
+                  symbol,
+                  "Dangerous risk detected"
+                );
+
+                continue;
+              }
+
+              const top = await attempt(
+
+                "RPC",
+
+                () => holders(address)
+              );
+
+              if (
+                top === null ||
+                top >= 55
+              ) {
+
+                console.log(
+                  "[SKIP]",
+                  symbol,
+                  "Holder check failed",
+                  top
+                );
+
+                continue;
+              }
+
+              // =================================
+              // AI EVALUATION
+              // =================================
+
+              const analysis = await ai({
+
+                liquidity,
+
+                volume5m: volume,
+
+                trades5m: trades,
+
+                buyPercent:
+                  Number(
+                    buyPressure.toFixed(2)
+                  ),
+
+                change5m,
+
+                change1h,
+
+                top10Accounts: top
+              });
+
+              if (
+                analysis?.risk === "high"
+              ) {
+
+                console.log(
+                  "[SKIP]",
+                  symbol,
+                  "High AI risk"
+                );
+
+                continue;
+              }
+
+              const quality =
+
+                rug.risks.length === 0 &&
+
+                top < 35 &&
+
+                liquidity >= 40000 &&
+
+                volume >= 3000 &&
+
+                buyPressure >= 65 &&
+
+                trades >= 18 &&
+
+                change5m >= -10 &&
+
+                change5m <= 25 &&
+
+                change1h > -20 &&
+
+                analysis?.score >= 8 &&
+
+                analysis.risk === "low" &&
+
+                analysis.verdict ===
+                  "INTERESTING";
+
+              // =================================
+              // TELEGRAM MESSAGE
+              // =================================
+
+              const text = [
+
+                quality
+                  ? "🟢 QUALITY SIGNAL"
+                  : "🟡 FALLBACK WATCHLIST",
+
+                "",
+
+                "💎 $" + symbol,
+
+                "",
+
+                "💰 Price: $" +
+                  Number(
+                    pair.priceUsd
+                  ).toPrecision(6),
+
+                "💧 Liquidity: $" +
+                  Math.round(
+                    liquidity
+                  ).toLocaleString("en-US"),
+
+                "📊 5m Volume: $" +
+                  Math.round(
+                    volume
+                  ).toLocaleString("en-US"),
+
+                "🔄 5m Trades: " +
+                  trades,
+
+                "🟢 Buy Pressure: " +
+                  buyPressure.toFixed(1) +
+                  "%",
+
+                "📈 5m Change: " +
+                  change5m +
+                  "%",
+
+                "📈 1h Change: " +
+                  (
+                    pair.priceChange?.h1 ??
+                    "N/A"
+                  ) +
+                  (
+                    pair.priceChange?.h1 != null
+                      ? "%"
+                      : ""
+                  ),
+
+                "",
+
+                "🤖 AI: " +
+                  (
+                    analysis
+                      ? analysis.name
+                      : "Unavailable"
+                  ),
+
+                "⭐ AI Score: " +
+                  (
+                    analysis
+                      ? analysis.score + "/10"
+                      : "N/A"
+                  ),
+
+                "⚠️ AI Risk: " +
+                  (
+                    analysis?.risk ||
+                    "Unknown"
+                  ),
+
+                "🧠 Verdict: " +
+                  (
+                    analysis?.verdict ||
+                    "Unverified"
+                  ),
+
+                "",
+
+                "🛡 RugCheck flags: " +
+                  rug.risks.length,
+
+                "👥 Top 10 accounts: " +
+                  top +
+                  "%",
+
+                "",
+
+                "📋 Contract Address:",
+
+                address,
+
+                "",
+
+                "📊 Chart:",
+
+                "https://dexscreener.com/solana/" +
+                  address,
+
+                "",
+
+                "🔍 Security report:",
+
+                "https://rugcheck.xyz/tokens/" +
+                  address
+
+              ].join("\n");
+
+              picks.push({
+                address,
+                quality,
+                text
+              });
+
+              console.log(
+                "[SELECTED]",
+                symbol,
+                quality
+                  ? "QUALITY"
+                  : "FALLBACK"
+              );
+
+              if (picks.length >= 2) {
+                break;
+              }
+            }
+
+            // =================================
+            // FINAL TELEGRAM REPORT
+            // =================================
+
+            const time = new Intl.DateTimeFormat(
+              "en-GB",
+              {
+                timeZone: "Europe/Bratislava",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false
+              }
+            ).format(new Date(now));
+
+            const message = [
+
+              "🚀 SOLVEX AI | SOLANA PULSE",
+
+              "🕒 " + time + " · Slovakia",
+
+              "━━━━━━━━━━━━━━━━━━",
+
+              picks.length
+
+                ? picks
+                    .sort(
+                      (a, b) =>
+                        Number(b.quality) -
+                        Number(a.quality)
+                    )
+                    .map(
+                      item => item.text
+                    )
+                    .join(
+                      "\n\n━━━━━━━━━━━━━━━━━━\n\n"
+                    )
+
+                : !best.size
+
+                  ? "⚠️ No fresh eligible market data available."
+
+                  : "🔎 No verified token matched our filters during this scan.",
+
+              "━━━━━━━━━━━━━━━━━━",
+
+              "📡 Tokens found: " +
+                ids.length,
+
+              "📊 Market candidates: " +
+                jobs.length,
+
+              "🎯 Selected: " +
+                picks.length,
+
+              errors.size
+
+                ? "⚠️ Incomplete checks: " +
+                  [...errors].join(", ")
+
+                : "",
+
+              "⏳ Next scheduled window in 15 minutes.",
+
+              "⚠️ High-risk assets. Automated screening only. No guaranteed returns. You can lose your entire investment."
+
+            ]
+              .filter(Boolean)
+              .join("\n\n");
+
+            if (
+              Math.floor(
+                Date.now() / 900000
+              ) !== slot
+            ) {
+              throw Error(
+                "Expired scan window"
+              );
+            }
+
+            console.log(
+              "[TELEGRAM] Sending report..."
+            );
+
+            const sent = await api(
+
+              "https://api.telegram.org/bot" +
+                E.TELEGRAM_BOT_TOKEN +
+                "/sendMessage",
+
+              {
+                chat_id:
+                  E.TELEGRAM_CHAT_ID,
+
+                text: message,
+
+                disable_web_page_preview: true
+              }
+            );
+
+            if (!sent?.ok) {
+              throw Error(
+                "Telegram delivery failed"
+              );
+            }
+
+            // =================================
+            // SAVE SUCCESSFUL DELIVERY
+            // =================================
+
+            for (const item of picks) {
+
+              cooldown.set(
+                item.address,
+
+                Date.now() +
+                  3 * 60 * 60 * 1000
+              );
+            }
+
+            s.sentSlot = slot;
+
+            s.cooldownMap = [
+              ...cooldown
+            ];
+
+            s.updatedAt =
+              new Date().toISOString();
+
+            s.lastTelegramMessageId =
+              sent.result.message_id;
+
+            s.lastScan = {
+              tokens: ids.length,
+
+              candidates: jobs.length,
+
+              selected: picks.length,
+
+              errors: [...errors]
+            };
+
+            save();
+
+            console.log(
+              "[TELEGRAM] SUCCESS"
+            );
+
+            console.log(
+              "Message ID:",
+              sent.result.message_id
+            );
+
+            console.log(
+              "Signals:",
+              picks.length
+            );
+
+            console.log(
+              "Groq usage:",
+              s.aiRequestTimestamps?.length || 0
+            );
+
+            console.log(
+              "Grok usage:",
+              s.grokRequestTimestamps?.length || 0
+            );
+
+            console.log(
+              "[SCAN] COMPLETED"
+            );
+          }
+
+          main().catch(error => {
+
+            console.error(
+              "[SCANNER ERROR]",
+
+              /^HTTP \d+$/.test(error.message)
+
+                ? error.message
+
+                : "Check configuration, API availability and scanner state."
+            );
+
+            process.exitCode = 1;
+          });
+
+          SOLVEX
+
+          node --check .solvex-scanner.cjs
 
       - name: Run SOLVEX AI Scanner
         id: scan
-        timeout-minutes: 7
+        timeout-minutes: 6
 
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -245,109 +1192,70 @@ jobs:
           GROQ_MODEL: ${{ vars.GROQ_MODEL }}
           GROK_MODEL: ${{ vars.GROK_MODEL }}
 
-          NODE_ENV: production
-
-          DRY_RUN: "0"
-          ONCE: "1"
-
         shell: bash
 
         run: |
           set -euo pipefail
 
-          echo "================================"
-          echo "STARTING SOLVEX AI"
-          echo "================================"
+          echo "Starting SOLVEX AI..."
 
-          echo "Loading market data..."
-          echo "Checking Solana tokens..."
-          echo "Running risk analysis..."
+          node .solvex-scanner.cjs
 
-          node .solvex-runtime.cjs
+      - name: Save SOLVEX scanner state
 
-          echo "================================"
-          echo "SCAN COMPLETED"
-          echo "================================"
-
-      # ==========================================
-      # SAVE SCANNER STATE
-      # ==========================================
-
-      - name: Save and synchronize scanner state
         if: ${{ always() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure') }}
-
-        shell: bash
 
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+        shell: bash
 
         run: |
           set -euo pipefail
 
           if [ ! -f scanner-state.json ]; then
-            echo "::error::Scanner state was not generated."
-            exit 1
+            echo "No state file generated."
+            exit 0
           fi
 
-          node <<'NODE'
-          const fs = require("node:fs");
-
-          const state = JSON.parse(
-            fs.readFileSync(
-              "scanner-state.json",
-              "utf8"
-            )
-          );
-
-          if (
-            !Number.isInteger(state.activeWindowId) ||
-            !Array.isArray(state.candidates) ||
-            !Array.isArray(state.sentSignals) ||
-            !Array.isArray(state.cooldownMap)
-          ) {
-            throw new Error(
-              "Invalid scanner state. Save aborted."
-            );
-          }
-
-          console.log("Scanner state validated.");
-          NODE
+          node -e "JSON.parse(require('fs').readFileSync('scanner-state.json','utf8'))"
 
           git config user.name "github-actions[bot]"
 
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -f -- scanner-state.json
 
           if git diff --cached --quiet; then
 
             echo "No state changes."
+
             exit 0
 
           fi
 
-          git commit -m \
-            "Update SOLVEX scanner state [skip ci]"
+          git commit -m "Update SOLVEX state [skip ci]"
 
           for attempt in 1 2 3; do
 
-            echo "State save attempt $attempt"
-
             if git push origin "HEAD:$DEFAULT_BRANCH"; then
 
-              echo "Scanner state saved successfully."
+              echo "State saved successfully."
+
               exit 0
 
             fi
 
-            echo "Synchronizing repository..."
+            echo "Retrying state synchronization..."
 
             git fetch origin "$DEFAULT_BRANCH"
 
             git rebase FETCH_HEAD || {
+
               git rebase --abort || true
+
               echo "::error::State synchronization conflict."
+
               exit 1
             }
 
@@ -355,36 +1263,25 @@ jobs:
 
           done
 
-          echo "::error::Failed to save scanner state."
+          echo "::error::Unable to save state."
 
           exit 1
 
-      # ==========================================
-      # WORKFLOW SUMMARY
-      # ==========================================
+      - name: SOLVEX Report
 
-      - name: Generate scanner report
         if: always()
 
         shell: bash
 
-        env:
-          SCAN_RESULT: ${{ steps.scan.outcome }}
-
         run: |
           echo "## SOLVEX AI Scanner" >> "$GITHUB_STEP_SUMMARY"
 
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-
-          echo "Scan result: $SCAN_RESULT" >> "$GITHUB_STEP_SUMMARY"
-
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-
-          echo "Execution time: $(date -u)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Execution: $(date -u)" >> "$GITHUB_STEP_SUMMARY"
 
           if [ -f scanner-state.json ]; then
 
             node <<'NODE'
+
           const fs = require("node:fs");
 
           const state = JSON.parse(
@@ -396,23 +1293,23 @@ jobs:
 
           const report = [
             "",
-            "| Metric | Value |",
+            "| Last saved metric | Value |",
             "|---|---:|",
-            `| Candidates | ${state.candidates?.length || 0} |`,
-            `| Signals sent in window | ${state.sentSignals?.length || 0} |`,
-            `| Cooldowns | ${state.cooldownMap?.length || 0} |`,
-            `| Groq requests | ${state.aiRequestTimestamps?.length || 0}/80 |`,
-            `| Grok requests | ${state.grokRequestTimestamps?.length || 0}/80 |`,
-            `| Performance records | ${state.performanceTracker?.length || 0} |`,
-            `| Momentum records | ${state.momentumHistory?.length || 0} |`,
-            `| Holder cache | ${state.holderCache?.length || 0} |`,
+            `| Tokens | ${state.lastScan?.tokens ?? 0} |`,
+            `| Candidates | ${state.lastScan?.candidates ?? 0} |`,
+            `| Signals | ${state.lastScan?.selected ?? 0} |`,
+            `| Groq | ${state.aiRequestTimestamps?.length ?? 0}/80 |`,
+            `| Grok | ${state.grokRequestTimestamps?.length ?? 0}/80 |`,
+            `| Telegram Message ID | ${state.lastTelegramMessageId ?? "N/A"} |`,
+            `| Updated | ${state.updatedAt ?? "N/A"} |`,
             ""
-          ].join("\n");
+          ];
 
           fs.appendFileSync(
             process.env.GITHUB_STEP_SUMMARY,
-            report
+            report.join("\n")
           );
+
           NODE
 
           fi
