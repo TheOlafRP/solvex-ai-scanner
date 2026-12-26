@@ -122,8 +122,80 @@
         "buysM5": 32,
         "timestamp": 1798236040417
       }
+    ],
+    [
+      "HfvKLuzB1CwxMufAYFNGj1amKucmgsXT42ChoQaZpump",
+      {
+        "volumeM5": 24.05,
+        "buysM5": 0,
+        "timestamp": 1798247480858
+      }
+    ],
+    [
+      "GgTKAkYMRC82BzwAHYeN5mB2mHyfDxD3wYjAz3kRpump",
+      {
+        "volumeM5": 0.95,
+        "buysM5": 0,
+        "timestamp": 1798247481339
+      }
+    ],
+    [
+      "k9zDNqBUguXWSK2eCn6fPp9DKcjwMx3W6Qm5mkSpump",
+      {
+        "volumeM5": 48.38,
+        "buysM5": 0,
+        "timestamp": 1798247481500
+      }
+    ],
+    [
+      "3kWXav913hRkXN4FmdLhNW6TnbrbeVjahLVVP6mspump",
+      {
+        "volumeM5": 11358.54,
+        "buysM5": 274,
+        "timestamp": 1798247481660
+      }
+    ],
+    [
+      "HN5DX5dgtpawH6eYw3VerSRwuP4G9yyntkZQeP8Npump",
+      {
+        "volumeM5": 0,
+        "buysM5": 0,
+        "timestamp": 1798247481820
+      }
+    ],
+    [
+      "FgAEiqzAmTpL75VAwazrRQbUmet2GyKTL2P37H6ppump",
+      {
+        "volumeM5": 933.11,
+        "buysM5": 30,
+        "timestamp": 1798247481979
+      }
+    ],
+    [
+      "GLcWAav7RkCSppapEqaAe2r9WReYb4k2ZuuWsS7Xpump",
+      {
+        "volumeM5": 32.66,
+        "buysM5": 1,
+        "timestamp": 1798247482139
+      }
+    ],
+    [
+      "FLweqpDc9sFvPTksDo5kcotVfSvBovADH4bGQGFHpump",
+      {
+        "volumeM5": 40181.32,
+        "buysM5": 546,
+        "timestamp": 1798247482301
+      }
+    ],
+    [
+      "QAhr2a2vgaZ78uQxDjs9fpzBju6KFhJGgGUW29Fpump",
+      {
+        "volumeM5": 781.48,
+        "buysM5": 17,
+        "timestamp": 1798247483015
+      }
     ]
   ],
   "momentumAlerts": [],
-  "updatedAt": "2026-12-25T22:00:40.420Z"
+  "updatedAt": "2026-12-26T01:11:23.015Z"
 }
