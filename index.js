@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const fs = require("fs");
@@ -32,6 +31,12 @@ const MIN_QUALITY_TRADES_M5 = 18;
 
 const AI_RETRY_INTERVAL = 90_000;
 const RUGCHECK_RETRY_INTERVAL = 120_000;
+
+// Maximum external AI/security requests in one scan.
+// This prevents dozens of simultaneous requests and reduces HTTP 429 errors.
+const MAX_AI_CHECKS_PER_SCAN = 2;
+const MAX_RUGCHECK_CHECKS_PER_SCAN = 2;
+
 const HOLDER_CHECK_INTERVAL = 5 * 60 * 1000;
 const HOLDER_ERROR_CACHE_MS = 60 * 1000;
 
@@ -65,6 +70,10 @@ let cooldownMap = new Map();
 let momentumHistory = new Map();
 let performanceTracker = new Map();
 let holderCache = new Map();
+
+// Request counters reset at the beginning of each scan.
+let aiChecksThisScan = 0;
+let rugChecksThisScan = 0;
 
 // ==========================================
 // STATE
@@ -837,10 +846,17 @@ async function processCandidate(data) {
   const now = Date.now();
   const tasks = [];
 
+  // RUGCHECK: only start a request if this scan has budget.
   if (
-    now - candidate.rugCheckAttemptAt >= RUGCHECK_RETRY_INTERVAL
+    now - candidate.rugCheckAttemptAt >= RUGCHECK_RETRY_INTERVAL &&
+    rugChecksThisScan < MAX_RUGCHECK_CHECKS_PER_SCAN
   ) {
+    rugChecksThisScan++;
     candidate.rugCheckAttemptAt = now;
+
+    console.log(
+      `[RUGCHECK] Request ${rugChecksThisScan}/${MAX_RUGCHECK_CHECKS_PER_SCAN}: ${data.symbol}`
+    );
 
     tasks.push(
       getRugCheck(data.address)
@@ -860,10 +876,17 @@ async function processCandidate(data) {
     );
   }
 
+  // GROQ AI: only start a request if this scan has budget.
   if (
-    now - candidate.aiAttemptAt >= AI_RETRY_INTERVAL
+    now - candidate.aiAttemptAt >= AI_RETRY_INTERVAL &&
+    aiChecksThisScan < MAX_AI_CHECKS_PER_SCAN
   ) {
+    aiChecksThisScan++;
     candidate.aiAttemptAt = now;
+
+    console.log(
+      `[AI] Request ${aiChecksThisScan}/${MAX_AI_CHECKS_PER_SCAN}: ${data.symbol}`
+    );
 
     tasks.push(
       analyzeWithAI(data)
@@ -1435,6 +1458,10 @@ async function scanSolana() {
 
   scanning = true;
 
+  // Reset external API request budgets for this scan.
+  aiChecksThisScan = 0;
+  rugChecksThisScan = 0;
+
   try {
     if (!(await checkWindowChange())) {
       return;
@@ -1602,7 +1629,54 @@ async function scanSolana() {
       jobs.push(data);
     }
 
-    // PROCESS IN PARALLEL BATCHES
+    // PRIORITIZE TOKENS THAT HAVE NOT BEEN CHECKED YET.
+    // Previously failed requests are moved behind untouched candidates.
+    jobs.sort((a, b) => {
+      const candidateA = candidates.get(a.address);
+      const candidateB = candidates.get(b.address);
+
+      const aAI = candidateA?.analysis ? 1 : 0;
+      const bAI = candidateB?.analysis ? 1 : 0;
+
+      const aRug = candidateA?.rugCheck ? 1 : 0;
+      const bRug = candidateB?.rugCheck ? 1 : 0;
+
+      const aCompleted = aAI + aRug;
+      const bCompleted = bAI + bRug;
+
+      if (aCompleted !== bCompleted) {
+        return aCompleted - bCompleted;
+      }
+
+      const aLastAttempt = Math.max(
+        candidateA?.aiAttemptAt || 0,
+        candidateA?.rugCheckAttemptAt || 0
+      );
+
+      const bLastAttempt = Math.max(
+        candidateB?.aiAttemptAt || 0,
+        candidateB?.rugCheckAttemptAt || 0
+      );
+
+      if (aLastAttempt !== bLastAttempt) {
+        return aLastAttempt - bLastAttempt;
+      }
+
+      const aMarketStrength =
+        a.liquidity + a.volumeM5 * 2;
+
+      const bMarketStrength =
+        b.liquidity + b.volumeM5 * 2;
+
+      return bMarketStrength - aMarketStrength;
+    });
+
+    console.log(
+      `[QUEUE] Prioritized ${jobs.length} tokens for processing.`
+    );
+
+    // PROCESS IN PARALLEL BATCHES.
+    // AI and RugCheck have separate request budgets.
     for (
       let i = 0;
       i < jobs.length;
@@ -1619,6 +1693,11 @@ async function scanSolana() {
 
       saveState();
     }
+
+    console.log(
+      `[API LIMITS] Groq: ${aiChecksThisScan}/${MAX_AI_CHECKS_PER_SCAN} | ` +
+      `RugCheck: ${rugChecksThisScan}/${MAX_RUGCHECK_CHECKS_PER_SCAN}`
+    );
 
     // PERFORMANCE
     await updateSignalPerformance();
@@ -1661,6 +1740,8 @@ console.log("Pump.fun enabled.");
 console.log("Momentum Tracker enabled.");
 console.log("History retention: 60 minutes / 500 points.");
 console.log("Maximum signals per window:", MAX_SIGNALS_PER_WINDOW);
+console.log("Groq requests per scan:", MAX_AI_CHECKS_PER_SCAN);
+console.log("RugCheck requests per scan:", MAX_RUGCHECK_CHECKS_PER_SCAN);
 console.log("Scan interval:", SCAN_INTERVAL / 1000, "seconds.");
 
 if (process.env.GITHUB_ACTIONS === "true") {
