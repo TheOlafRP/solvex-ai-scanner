@@ -6,22 +6,22 @@
       {
         "address": "46H2zqDyuEuighmUD1Yzb84iVmNHWDknCPeUijj3pump",
         "firstSeen": 1798249938733,
-        "lastSeen": 1798249938733,
+        "lastSeen": 1798250115219,
         "current": {
           "address": "46H2zqDyuEuighmUD1Yzb84iVmNHWDknCPeUijj3pump",
           "name": "JELLY BRAIN",
           "symbol": "JELLYBRAIN",
-          "price": "0.00001209",
+          "price": "0.00001124",
           "liquidity": 0,
-          "volumeM5": 7242.29,
-          "volume": 56787.81,
-          "buysM5": 201,
-          "sellsM5": 153,
-          "totalTradesM5": 354,
-          "buyPressureM5": 56.779661016949156,
-          "priceChangeM5": -32.67,
-          "priceChangeH1": 571,
-          "ageMinutes": 24,
+          "volumeM5": 5946.18,
+          "volume": 59869.08,
+          "buysM5": 143,
+          "sellsM5": 140,
+          "totalTradesM5": 283,
+          "buyPressureM5": 50.53003533568905,
+          "priceChangeM5": -34.63,
+          "priceChangeH1": 524,
+          "ageMinutes": 27,
           "url": "https://dexscreener.com/solana/fne1hh1duwirhpxcornp7cvedsjuuyyqdq8ei6cvjyyz",
           "isBoosted": false,
           "isPumpfun": false
@@ -31,9 +31,25 @@
           "risks": []
         },
         "rugCheckStatus": "MEDIUM",
-        "analysis": null,
-        "aiAttemptAt": 1798249938733,
-        "rugCheckAttemptAt": 1798249938733,
+        "analysis": {
+          "score": 2,
+          "risk": "high",
+          "verdict": "NOT INTERESTING",
+          "reasons": [
+            "Liquidity reported as $0, indicating no usable pool and high rug‑pull risk.",
+            "Token age is only 27 minutes, providing no track record.",
+            "1‑hour price change of +524% suggests an extreme pump with no fundamental support.",
+            "Buy pressure is only ~50%, showing no strong buying interest despite the pump.",
+            "5‑minute volume, while $5.9k, is generated from a very low number of trades and is likely artificial."
+          ],
+          "warnings": [
+            "Zero liquidity makes the token untradeable and highly vulnerable to rug pulls.",
+            "Extreme short‑term price movement is characteristic of pump‑and‑dump schemes.",
+            "Lack of any meaningful market depth or historical data."
+          ]
+        },
+        "aiAttemptAt": 1798250115219,
+        "rugCheckAttemptAt": 1798250115219,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -59,22 +75,22 @@
       {
         "address": "4nmCqF3MP2pD5t8WJnv3DU2UxA2hL3AwHhRqGfCHpump",
         "firstSeen": 1798249938739,
-        "lastSeen": 1798249938739,
+        "lastSeen": 1798250115224,
         "current": {
           "address": "4nmCqF3MP2pD5t8WJnv3DU2UxA2hL3AwHhRqGfCHpump",
           "name": "JellyStocks",
           "symbol": "JellyStocks",
-          "price": "0.0006788",
-          "liquidity": 59749.43,
-          "volumeM5": 18869.54,
-          "volume": 590297.65,
-          "buysM5": 959,
-          "sellsM5": 401,
-          "totalTradesM5": 1360,
-          "buyPressureM5": 70.51470588235294,
-          "priceChangeM5": 3.65,
-          "priceChangeH1": 1203,
-          "ageMinutes": 31,
+          "price": "0.0006487",
+          "liquidity": 58401.1,
+          "volumeM5": 20389.72,
+          "volume": 600697.57,
+          "buysM5": 1035,
+          "sellsM5": 418,
+          "totalTradesM5": 1453,
+          "buyPressureM5": 71.23193392980042,
+          "priceChangeM5": 6.73,
+          "priceChangeH1": 1146,
+          "ageMinutes": 34,
           "url": "https://dexscreener.com/solana/9jvscmpu81txq2vqvusjh9p375i4sehpg6c46yjzq9cm",
           "isBoosted": true,
           "isPumpfun": false
@@ -84,9 +100,26 @@
           "risks": []
         },
         "rugCheckStatus": "LOW",
-        "analysis": null,
-        "aiAttemptAt": 1798249938739,
-        "rugCheckAttemptAt": 1798249938739,
+        "analysis": {
+          "score": 2,
+          "risk": "high",
+          "verdict": "NOT INTERESTING",
+          "reasons": [
+            "Token is only 34 minutes old – no track record.",
+            "1‑hour price change of +1146% indicates an extreme pump.",
+            "Liquidity of $58k is modest; a small sell order could wipe out price.",
+            "5‑minute volume ($20k) is low relative to the price swing and trade count.",
+            "Buy pressure >70% combined with massive price jump suggests coordinated buying (possible pump‑and‑dump).",
+            "High number of trades in a short window (1453 in 5 min) may be bot‑driven."
+          ],
+          "warnings": [
+            "Potential rug‑pull or liquidity drain due to thin liquidity pool.",
+            "Price likely to be highly volatile and subject to manipulation.",
+            "Lack of any fundamental utility or community backing."
+          ]
+        },
+        "aiAttemptAt": 1798250115224,
+        "rugCheckAttemptAt": 1798250115224,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -112,7 +145,7 @@
       {
         "address": "5LYkrDnByPZ3juJJKnH9WQ2bMy7tMNx45mZGzN8opump",
         "firstSeen": 1798249938736,
-        "lastSeen": 1798249938736,
+        "lastSeen": 1798250115221,
         "current": {
           "address": "5LYkrDnByPZ3juJJKnH9WQ2bMy7tMNx45mZGzN8opump",
           "name": "Rack",
@@ -127,25 +160,25 @@
           "buyPressureM5": null,
           "priceChangeM5": 0,
           "priceChangeH1": 1129,
-          "ageMinutes": 16,
+          "ageMinutes": 19,
           "url": "https://dexscreener.com/solana/3pzz15g6byybtvlg6cikgfcpdnoermvzvu9jn8dmvnut",
           "isBoosted": false,
           "isPumpfun": false
         },
         "rugCheck": {
-          "score": 23,
+          "score": 32,
           "risks": [
             {
               "name": "Low Liquidity",
-              "level": "warn",
+              "level": "danger",
               "description": "Low amount of liquidity in the token pool"
             }
           ]
         },
-        "rugCheckStatus": "LOW",
+        "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249938736,
-        "rugCheckAttemptAt": 1798249938736,
+        "aiAttemptAt": 1798250115221,
+        "rugCheckAttemptAt": 1798250115221,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -171,7 +204,7 @@
       {
         "address": "5Snc3TZUxvWWWEao8oQNMpaLLFwMvN87iT8BY6Fjpump",
         "firstSeen": 1798249938738,
-        "lastSeen": 1798249938738,
+        "lastSeen": 1798250115223,
         "current": {
           "address": "5Snc3TZUxvWWWEao8oQNMpaLLFwMvN87iT8BY6Fjpump",
           "name": "Attention",
@@ -186,7 +219,7 @@
           "buyPressureM5": null,
           "priceChangeM5": 0,
           "priceChangeH1": 1.01,
-          "ageMinutes": 20,
+          "ageMinutes": 23,
           "url": "https://dexscreener.com/solana/dwtahatymwnvv5dvqybtkwykp5zw89mbeefqknrzzm8s",
           "isBoosted": false,
           "isPumpfun": false
@@ -197,8 +230,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249938738,
-        "rugCheckAttemptAt": 1798249938738,
+        "aiAttemptAt": 1798250115223,
+        "rugCheckAttemptAt": 1798250115223,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -224,22 +257,22 @@
       {
         "address": "E6LZCrWqJTCG9ap3hFe956PRNkMgZ2Jyx2Btx3fBpump",
         "firstSeen": 1798249939602,
-        "lastSeen": 1798249939602,
+        "lastSeen": 1798250116129,
         "current": {
           "address": "E6LZCrWqJTCG9ap3hFe956PRNkMgZ2Jyx2Btx3fBpump",
           "name": "Zec Client",
           "symbol": "ZC",
-          "price": "0.00002033",
+          "price": "0.00001638",
           "liquidity": 0,
-          "volumeM5": 1638.89,
-          "volume": 60809.25,
-          "buysM5": 39,
-          "sellsM5": 17,
-          "totalTradesM5": 56,
-          "buyPressureM5": 69.64285714285714,
-          "priceChangeM5": 23.56,
-          "priceChangeH1": 454,
-          "ageMinutes": 41,
+          "volumeM5": 1452.93,
+          "volume": 61939.12,
+          "buysM5": 19,
+          "sellsM5": 22,
+          "totalTradesM5": 41,
+          "buyPressureM5": 46.34146341463415,
+          "priceChangeM5": -16.02,
+          "priceChangeH1": 346,
+          "ageMinutes": 44,
           "url": "https://dexscreener.com/solana/gjnjqdkvpyaudytkdqhumgqhnwdm6bxowfzi31u37r1a",
           "isBoosted": false,
           "isPumpfun": false
@@ -250,8 +283,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249939602,
-        "rugCheckAttemptAt": 1798249939602,
+        "aiAttemptAt": 1798250116129,
+        "rugCheckAttemptAt": 1798250116129,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -277,22 +310,22 @@
       {
         "address": "2EzC2xfEaXzLJqSz24HNbn3ZZk6pvuV65XRNeWVbpump",
         "firstSeen": 1798249939603,
-        "lastSeen": 1798249939603,
+        "lastSeen": 1798250116129,
         "current": {
           "address": "2EzC2xfEaXzLJqSz24HNbn3ZZk6pvuV65XRNeWVbpump",
           "name": "Christmas Inu",
           "symbol": "CI",
-          "price": "0.00002009",
+          "price": "0.00002276",
           "liquidity": 0,
-          "volumeM5": 1988.34,
-          "volume": 107903.75,
-          "buysM5": 48,
-          "sellsM5": 17,
-          "totalTradesM5": 65,
-          "buyPressureM5": 73.84615384615385,
-          "priceChangeM5": 21.27,
-          "priceChangeH1": 1033,
-          "ageMinutes": 39,
+          "volumeM5": 6766.95,
+          "volume": 114468.92,
+          "buysM5": 87,
+          "sellsM5": 36,
+          "totalTradesM5": 123,
+          "buyPressureM5": 70.73170731707317,
+          "priceChangeM5": 18.13,
+          "priceChangeH1": 1184,
+          "ageMinutes": 42,
           "url": "https://dexscreener.com/solana/5ikgg3aukpfodc8q42bprg5cfvsb3zdjzuje92mao8q5",
           "isBoosted": false,
           "isPumpfun": false
@@ -303,8 +336,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249939603,
-        "rugCheckAttemptAt": 1798249939603,
+        "aiAttemptAt": 1798250116129,
+        "rugCheckAttemptAt": 1798250116129,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -330,22 +363,22 @@
       {
         "address": "HfvKLuzB1CwxMufAYFNGj1amKucmgsXT42ChoQaZpump",
         "firstSeen": 1798249939604,
-        "lastSeen": 1798249939604,
+        "lastSeen": 1798250116130,
         "current": {
           "address": "HfvKLuzB1CwxMufAYFNGj1amKucmgsXT42ChoQaZpump",
           "name": "Frosty Tech",
           "symbol": "FROSTY",
-          "price": "0.000001850",
+          "price": "0.000001851",
           "liquidity": 0,
-          "volumeM5": 1.15,
-          "volume": 66948.55,
-          "buysM5": 1,
+          "volumeM5": 0.01,
+          "volume": 66948.57,
+          "buysM5": 0,
           "sellsM5": 1,
-          "totalTradesM5": 2,
-          "buyPressureM5": 50,
-          "priceChangeM5": -0.1,
-          "priceChangeH1": -88.93,
-          "ageMinutes": 63,
+          "totalTradesM5": 1,
+          "buyPressureM5": 0,
+          "priceChangeM5": 0.05,
+          "priceChangeH1": -86.55,
+          "ageMinutes": 66,
           "url": "https://dexscreener.com/solana/cjs3g7reu3uqxmwqs2tvxrvckkmpymxkvvz2pph8vcrx",
           "isBoosted": false,
           "isPumpfun": false
@@ -356,8 +389,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249939604,
-        "rugCheckAttemptAt": 1798249939604,
+        "aiAttemptAt": 1798250116130,
+        "rugCheckAttemptAt": 1798250116130,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -383,22 +416,22 @@
       {
         "address": "B47DbJqBipHYEVUfhTiRaa8huYAaAHbnYWEvcpLLpump",
         "firstSeen": 1798249939603,
-        "lastSeen": 1798249939603,
+        "lastSeen": 1798250116130,
         "current": {
           "address": "B47DbJqBipHYEVUfhTiRaa8huYAaAHbnYWEvcpLLpump",
           "name": "Pepe++",
           "symbol": "Pepe++",
-          "price": "0.0002333",
-          "liquidity": 48591.61,
-          "volumeM5": 40947.2,
-          "volume": 524610.05,
-          "buysM5": 1024,
-          "sellsM5": 515,
-          "totalTradesM5": 1539,
-          "buyPressureM5": 66.53671215074723,
-          "priceChangeM5": 11.79,
-          "priceChangeH1": 283,
-          "ageMinutes": 44,
+          "price": "0.0002592",
+          "liquidity": 51424.8,
+          "volumeM5": 54289.69,
+          "volume": 563746.37,
+          "buysM5": 1161,
+          "sellsM5": 522,
+          "totalTradesM5": 1683,
+          "buyPressureM5": 68.98395721925134,
+          "priceChangeM5": 19.59,
+          "priceChangeH1": 325,
+          "ageMinutes": 47,
           "url": "https://dexscreener.com/solana/2zqgjws1cdwoexx8ghlyvn3gac83jjau8r8vufne6agx",
           "isBoosted": false,
           "isPumpfun": false
@@ -409,8 +442,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249939603,
-        "rugCheckAttemptAt": 1798249939603,
+        "aiAttemptAt": 1798250116130,
+        "rugCheckAttemptAt": 1798250116130,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -436,7 +469,7 @@
       {
         "address": "GgTKAkYMRC82BzwAHYeN5mB2mHyfDxD3wYjAz3kRpump",
         "firstSeen": 1798249940334,
-        "lastSeen": 1798249940334,
+        "lastSeen": 1798250116302,
         "current": {
           "address": "GgTKAkYMRC82BzwAHYeN5mB2mHyfDxD3wYjAz3kRpump",
           "name": "JellyPay",
@@ -450,8 +483,8 @@
           "totalTradesM5": 0,
           "buyPressureM5": null,
           "priceChangeM5": 0,
-          "priceChangeH1": -98.83,
-          "ageMinutes": 69,
+          "priceChangeH1": 5.47,
+          "ageMinutes": 72,
           "url": "https://dexscreener.com/solana/6bm1umwt7fsuekalteugjs7923lf86mnegferretyhug",
           "isBoosted": false,
           "isPumpfun": false
@@ -468,8 +501,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249940334,
-        "rugCheckAttemptAt": 1798249940334,
+        "aiAttemptAt": 1798250116302,
+        "rugCheckAttemptAt": 1798250116302,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -495,22 +528,22 @@
       {
         "address": "3kWXav913hRkXN4FmdLhNW6TnbrbeVjahLVVP6mspump",
         "firstSeen": 1798249940335,
-        "lastSeen": 1798249940335,
+        "lastSeen": 1798250116303,
         "current": {
           "address": "3kWXav913hRkXN4FmdLhNW6TnbrbeVjahLVVP6mspump",
           "name": "JellyStocks",
           "symbol": "JELLYSTOCKS",
-          "price": "0.000001729",
-          "liquidity": 1655.45,
-          "volumeM5": 26.96,
-          "volume": 20129.65,
+          "price": "0.000001744",
+          "liquidity": 1667.2,
+          "volumeM5": 15.4,
+          "volume": 20141.3,
           "buysM5": 1,
-          "sellsM5": 6,
-          "totalTradesM5": 7,
-          "buyPressureM5": 14.285714285714285,
-          "priceChangeM5": -7.2,
-          "priceChangeH1": -93.04,
-          "ageMinutes": 47,
+          "sellsM5": 5,
+          "totalTradesM5": 6,
+          "buyPressureM5": 16.666666666666664,
+          "priceChangeM5": 0.38,
+          "priceChangeH1": -92.98,
+          "ageMinutes": 50,
           "url": "https://dexscreener.com/solana/5stdl1zkoo98n9gozqair1hwtuy4pxxm43vmtxupbs7k",
           "isBoosted": false,
           "isPumpfun": false
@@ -527,8 +560,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249940335,
-        "rugCheckAttemptAt": 1798249940335,
+        "aiAttemptAt": 1798250116303,
+        "rugCheckAttemptAt": 1798250116303,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -554,7 +587,7 @@
       {
         "address": "HN5DX5dgtpawH6eYw3VerSRwuP4G9yyntkZQeP8Npump",
         "firstSeen": 1798249940335,
-        "lastSeen": 1798249940335,
+        "lastSeen": 1798250116303,
         "current": {
           "address": "HN5DX5dgtpawH6eYw3VerSRwuP4G9yyntkZQeP8Npump",
           "name": "hello wrld",
@@ -569,7 +602,7 @@
           "buyPressureM5": null,
           "priceChangeM5": 0,
           "priceChangeH1": -0.73,
-          "ageMinutes": 97,
+          "ageMinutes": 100,
           "url": "https://dexscreener.com/solana/brkknj9tvhtbj9ywpvpwpgtn4zstjnbunnyprduwtwoj",
           "isBoosted": false,
           "isPumpfun": false
@@ -580,8 +613,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249940335,
-        "rugCheckAttemptAt": 1798249940335,
+        "aiAttemptAt": 1798250116303,
+        "rugCheckAttemptAt": 1798250116303,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -607,22 +640,22 @@
       {
         "address": "k9zDNqBUguXWSK2eCn6fPp9DKcjwMx3W6Qm5mkSpump",
         "firstSeen": 1798249940335,
-        "lastSeen": 1798249940335,
+        "lastSeen": 1798250116303,
         "current": {
           "address": "k9zDNqBUguXWSK2eCn6fPp9DKcjwMx3W6Qm5mkSpump",
           "name": "Space",
           "symbol": "SPACE",
-          "price": "0.000001808",
+          "price": "0.000001807",
           "liquidity": 0,
-          "volumeM5": 0,
-          "volume": 58544.83,
+          "volumeM5": 0.6,
+          "volume": 58545.44,
           "buysM5": 0,
-          "sellsM5": 0,
-          "totalTradesM5": 0,
-          "buyPressureM5": null,
-          "priceChangeM5": 0,
-          "priceChangeH1": -84.01,
-          "ageMinutes": 67,
+          "sellsM5": 1,
+          "totalTradesM5": 1,
+          "buyPressureM5": 0,
+          "priceChangeM5": -0.05,
+          "priceChangeH1": -14.43,
+          "ageMinutes": 70,
           "url": "https://dexscreener.com/solana/ggmylmvpjfyr63q5xtbth1tfr1hobxffqejpnfydz6u8",
           "isBoosted": false,
           "isPumpfun": false
@@ -631,10 +664,10 @@
           "score": 1,
           "risks": []
         },
-        "rugCheckStatus": "LOW",
+        "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249940335,
-        "rugCheckAttemptAt": 1798249940335,
+        "aiAttemptAt": 1798250116303,
+        "rugCheckAttemptAt": 1798250116303,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -660,22 +693,22 @@
       {
         "address": "FgAEiqzAmTpL75VAwazrRQbUmet2GyKTL2P37H6ppump",
         "firstSeen": 1798249941686,
-        "lastSeen": 1798249941686,
+        "lastSeen": 1798250116814,
         "current": {
           "address": "FgAEiqzAmTpL75VAwazrRQbUmet2GyKTL2P37H6ppump",
           "name": "Christmas Cat",
           "symbol": "Gany",
-          "price": "0.000008699",
+          "price": "0.000008835",
           "liquidity": 0,
-          "volumeM5": 958.46,
-          "volume": 61179.25,
-          "buysM5": 29,
-          "sellsM5": 15,
-          "totalTradesM5": 44,
-          "buyPressureM5": 65.9090909090909,
-          "priceChangeM5": 1.51,
-          "priceChangeH1": -19.65,
-          "ageMinutes": 137,
+          "volumeM5": 555.4,
+          "volume": 61639.61,
+          "buysM5": 31,
+          "sellsM5": 11,
+          "totalTradesM5": 42,
+          "buyPressureM5": 73.80952380952381,
+          "priceChangeM5": 5.53,
+          "priceChangeH1": -20.91,
+          "ageMinutes": 140,
           "url": "https://dexscreener.com/solana/3vurqmabpec3yyj6mth1eg8tebnkmcuo7vxpdcqt9bg3",
           "isBoosted": false,
           "isPumpfun": false
@@ -686,8 +719,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249941686,
-        "rugCheckAttemptAt": 1798249941686,
+        "aiAttemptAt": 1798250116814,
+        "rugCheckAttemptAt": 1798250116814,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -713,22 +746,22 @@
       {
         "address": "QAhr2a2vgaZ78uQxDjs9fpzBju6KFhJGgGUW29Fpump",
         "firstSeen": 1798249941688,
-        "lastSeen": 1798249941688,
+        "lastSeen": 1798250116815,
         "current": {
           "address": "QAhr2a2vgaZ78uQxDjs9fpzBju6KFhJGgGUW29Fpump",
           "name": "Infinity",
           "symbol": "INFINITY",
-          "price": "0.000007003",
+          "price": "0.000006581",
           "liquidity": 0,
-          "volumeM5": 32.76,
-          "volume": 92334.17,
-          "buysM5": 4,
+          "volumeM5": 117.75,
+          "volume": 92448.15,
+          "buysM5": 0,
           "sellsM5": 3,
-          "totalTradesM5": 7,
-          "buyPressureM5": 57.14285714285714,
-          "priceChangeM5": -0.66,
-          "priceChangeH1": -9.96,
-          "ageMinutes": 149,
+          "totalTradesM5": 3,
+          "buyPressureM5": 0,
+          "priceChangeM5": -6.18,
+          "priceChangeH1": -13.97,
+          "ageMinutes": 152,
           "url": "https://dexscreener.com/solana/5v1zc5sg8ohrskyxwvtphdrfjwz46qyxrmqemwfg1prv",
           "isBoosted": false,
           "isPumpfun": false
@@ -739,8 +772,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249941688,
-        "rugCheckAttemptAt": 1798249941688,
+        "aiAttemptAt": 1798250116815,
+        "rugCheckAttemptAt": 1798250116815,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -766,22 +799,22 @@
       {
         "address": "GLcWAav7RkCSppapEqaAe2r9WReYb4k2ZuuWsS7Xpump",
         "firstSeen": 1798249941687,
-        "lastSeen": 1798249941687,
+        "lastSeen": 1798250116814,
         "current": {
           "address": "GLcWAav7RkCSppapEqaAe2r9WReYb4k2ZuuWsS7Xpump",
           "name": "PRIME",
           "symbol": "PRIME",
           "price": "0.00001584",
           "liquidity": 0,
-          "volumeM5": 38.58,
+          "volumeM5": 30.75,
           "volume": 5656.29,
-          "buysM5": 2,
+          "buysM5": 1,
           "sellsM5": 5,
-          "totalTradesM5": 7,
-          "buyPressureM5": 28.57142857142857,
-          "priceChangeM5": -0.7,
+          "totalTradesM5": 6,
+          "buyPressureM5": 16.666666666666664,
+          "priceChangeM5": -0.9,
           "priceChangeH1": -5.08,
-          "ageMinutes": 7341,
+          "ageMinutes": 7344,
           "url": "https://dexscreener.com/solana/4bceg3wy5h8ccmkfnrvytvcr6p8vipbfnythpafjfyvn",
           "isBoosted": true,
           "isPumpfun": false
@@ -808,8 +841,8 @@
         },
         "rugCheckStatus": "CRITICAL",
         "analysis": null,
-        "aiAttemptAt": 1798249941687,
-        "rugCheckAttemptAt": 1798249941687,
+        "aiAttemptAt": 1798250116814,
+        "rugCheckAttemptAt": 1798250116814,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -835,22 +868,22 @@
       {
         "address": "FLweqpDc9sFvPTksDo5kcotVfSvBovADH4bGQGFHpump",
         "firstSeen": 1798249941687,
-        "lastSeen": 1798249941687,
+        "lastSeen": 1798250116814,
         "current": {
           "address": "FLweqpDc9sFvPTksDo5kcotVfSvBovADH4bGQGFHpump",
           "name": "Scanny",
           "symbol": "Scanny",
-          "price": "0.0001357",
-          "liquidity": 24868.41,
-          "volumeM5": 8719.85,
-          "volume": 574925.31,
-          "buysM5": 128,
-          "sellsM5": 103,
-          "totalTradesM5": 231,
-          "buyPressureM5": 55.41125541125541,
-          "priceChangeM5": 2.06,
-          "priceChangeH1": 72.44,
-          "ageMinutes": 114,
+          "price": "0.0001378",
+          "liquidity": 25105.08,
+          "volumeM5": 5757.47,
+          "volume": 579857.18,
+          "buysM5": 95,
+          "sellsM5": 50,
+          "totalTradesM5": 145,
+          "buyPressureM5": 65.51724137931035,
+          "priceChangeM5": -4.37,
+          "priceChangeH1": 79.62,
+          "ageMinutes": 117,
           "url": "https://dexscreener.com/solana/4zynt5z7hduauhieva7uh4enk6axxclgdm9grd92mysq",
           "isBoosted": false,
           "isPumpfun": false
@@ -861,8 +894,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249941687,
-        "rugCheckAttemptAt": 1798249941687,
+        "aiAttemptAt": 1798250116814,
+        "rugCheckAttemptAt": 1798250116814,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -888,22 +921,22 @@
       {
         "address": "9RwRiEAo3aLAC8hyV44gu9RhM2FEQFmyrpKbxbfwpump",
         "firstSeen": 1798249941872,
-        "lastSeen": 1798249941872,
+        "lastSeen": 1798250116991,
         "current": {
           "address": "9RwRiEAo3aLAC8hyV44gu9RhM2FEQFmyrpKbxbfwpump",
           "name": "Tiny AgenC",
           "symbol": "tAgenC",
-          "price": "0.000008907",
-          "liquidity": 2984.13,
-          "volumeM5": 0,
-          "volume": 4540.89,
-          "buysM5": 0,
-          "sellsM5": 0,
-          "totalTradesM5": 0,
-          "buyPressureM5": null,
-          "priceChangeM5": 0,
-          "priceChangeH1": 14.82,
-          "ageMinutes": 13671,
+          "price": "0.000008053",
+          "liquidity": 2833.37,
+          "volumeM5": 53.61,
+          "volume": 4594.51,
+          "buysM5": 4,
+          "sellsM5": 1,
+          "totalTradesM5": 5,
+          "buyPressureM5": 80,
+          "priceChangeM5": -9.58,
+          "priceChangeH1": 3.82,
+          "ageMinutes": 13674,
           "url": "https://dexscreener.com/solana/6sj8sk1mfphorjngu4bfqhhqirpzdxq1rpdqenj6ysbs",
           "isBoosted": false,
           "isPumpfun": false
@@ -925,8 +958,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249941872,
-        "rugCheckAttemptAt": 1798249941872,
+        "aiAttemptAt": 1798250116991,
+        "rugCheckAttemptAt": 1798250116991,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -952,7 +985,7 @@
       {
         "address": "y5qMrbxKQHhNscHAmkraohgkcYy11m4eorpFS8Bpump",
         "firstSeen": 1798249941871,
-        "lastSeen": 1798249941871,
+        "lastSeen": 1798250116990,
         "current": {
           "address": "y5qMrbxKQHhNscHAmkraohgkcYy11m4eorpFS8Bpump",
           "name": "Vibes",
@@ -967,7 +1000,7 @@
           "buyPressureM5": null,
           "priceChangeM5": 0,
           "priceChangeH1": 0.09,
-          "ageMinutes": 138,
+          "ageMinutes": 141,
           "url": "https://dexscreener.com/solana/82z9tqudr4jwkhzdbf4kd5gjpgwmtvpftjhe8xrpq4z7",
           "isBoosted": false,
           "isPumpfun": false
@@ -978,8 +1011,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249941871,
-        "rugCheckAttemptAt": 1798249941871,
+        "aiAttemptAt": 1798250116990,
+        "rugCheckAttemptAt": 1798250116990,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1005,7 +1038,7 @@
       {
         "address": "FuW9VhvgeNPjTE5nPpzWQoaZqfydy1Yucpq5D7Kcpump",
         "firstSeen": 1798249941871,
-        "lastSeen": 1798249941871,
+        "lastSeen": 1798250116991,
         "current": {
           "address": "FuW9VhvgeNPjTE5nPpzWQoaZqfydy1Yucpq5D7Kcpump",
           "name": "TwitchAI",
@@ -1019,8 +1052,8 @@
           "totalTradesM5": 0,
           "buyPressureM5": null,
           "priceChangeM5": 0,
-          "priceChangeH1": -3.94,
-          "ageMinutes": 140,
+          "priceChangeH1": -2.81,
+          "ageMinutes": 143,
           "url": "https://dexscreener.com/solana/dqk8jia9xox6f4pzzjf3tzg1abthsae7l311ur2rvpmm",
           "isBoosted": false,
           "isPumpfun": false
@@ -1037,8 +1070,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249941871,
-        "rugCheckAttemptAt": 1798249941871,
+        "aiAttemptAt": 1798250116991,
+        "rugCheckAttemptAt": 1798250116991,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1064,7 +1097,7 @@
       {
         "address": "BTiggzoC7hf54GVaEic8D8Ty3BrVhyWw14KwcAnuFZ4N",
         "firstSeen": 1798249941872,
-        "lastSeen": 1798249941872,
+        "lastSeen": 1798250116991,
         "current": {
           "address": "BTiggzoC7hf54GVaEic8D8Ty3BrVhyWw14KwcAnuFZ4N",
           "name": "Bepe",
@@ -1079,13 +1112,13 @@
           "buyPressureM5": null,
           "priceChangeM5": 0,
           "priceChangeH1": 0,
-          "ageMinutes": 206,
+          "ageMinutes": 209,
           "url": "https://dexscreener.com/solana/5gsqjt14zjwtpoluzswz3bjkgebcayn7xvssqmgmd25b",
           "isBoosted": false,
           "isPumpfun": false
         },
         "rugCheck": {
-          "score": 26,
+          "score": 25,
           "risks": [
             {
               "name": "Low Liquidity",
@@ -1101,8 +1134,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249941872,
-        "rugCheckAttemptAt": 1798249941872,
+        "aiAttemptAt": 1798250116991,
+        "rugCheckAttemptAt": 1798250116991,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1128,7 +1161,7 @@
       {
         "address": "2gR9bK9hpqqmPBKHmB7LXVYJashQYYL9YjUa2vuzTAPP",
         "firstSeen": 1798249942030,
-        "lastSeen": 1798249942030,
+        "lastSeen": 1798250117196,
         "current": {
           "address": "2gR9bK9hpqqmPBKHmB7LXVYJashQYYL9YjUa2vuzTAPP",
           "name": "jellytapp",
@@ -1143,7 +1176,7 @@
           "buyPressureM5": null,
           "priceChangeM5": 0,
           "priceChangeH1": -2.07,
-          "ageMinutes": 184,
+          "ageMinutes": 187,
           "url": "https://dexscreener.com/solana/bgfi2mbbcfafqyrwdphafaogcmpmd81deadtfh7zhkt6",
           "isBoosted": false,
           "isPumpfun": false
@@ -1154,8 +1187,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942030,
-        "rugCheckAttemptAt": 1798249942030,
+        "aiAttemptAt": 1798250117196,
+        "rugCheckAttemptAt": 1798250117196,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1181,22 +1214,22 @@
       {
         "address": "j2BxoQ5SQtqeEL1NJ6BSxFqHzDdEFUsek9VX7XQpump",
         "firstSeen": 1798249942030,
-        "lastSeen": 1798249942030,
+        "lastSeen": 1798250117196,
         "current": {
           "address": "j2BxoQ5SQtqeEL1NJ6BSxFqHzDdEFUsek9VX7XQpump",
           "name": "Slide",
           "symbol": "SLIDE",
-          "price": "0.000004522",
-          "liquidity": 3520.39,
-          "volumeM5": 96.32,
-          "volume": 306378.28,
-          "buysM5": 5,
-          "sellsM5": 4,
-          "totalTradesM5": 9,
-          "buyPressureM5": 55.55555555555556,
-          "priceChangeM5": -1.99,
-          "priceChangeH1": -60.62,
-          "ageMinutes": 153,
+          "price": "0.000004827",
+          "liquidity": 3672.12,
+          "volumeM5": 134.28,
+          "volume": 306493.29,
+          "buysM5": 24,
+          "sellsM5": 5,
+          "totalTradesM5": 29,
+          "buyPressureM5": 82.75862068965517,
+          "priceChangeM5": 6.35,
+          "priceChangeH1": -64.99,
+          "ageMinutes": 156,
           "url": "https://dexscreener.com/solana/dryaiemtqeandq59w5e6aa8kdzmtjbcyeqww2buby3cl",
           "isBoosted": false,
           "isPumpfun": false
@@ -1213,8 +1246,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249942030,
-        "rugCheckAttemptAt": 1798249942030,
+        "aiAttemptAt": 1798250117196,
+        "rugCheckAttemptAt": 1798250117196,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1299,22 +1332,22 @@
       {
         "address": "uXqH99sPv3DGmnX5zW7uyg34E37A1SZgZYruJ7opump",
         "firstSeen": 1798249942030,
-        "lastSeen": 1798249942030,
+        "lastSeen": 1798250117196,
         "current": {
           "address": "uXqH99sPv3DGmnX5zW7uyg34E37A1SZgZYruJ7opump",
           "name": "ratio",
           "symbol": "ratio",
-          "price": "0.00001078",
+          "price": "0.000009837",
           "liquidity": 0,
-          "volumeM5": 9,
-          "volume": 114374.86,
-          "buysM5": 1,
-          "sellsM5": 3,
-          "totalTradesM5": 4,
-          "buyPressureM5": 25,
-          "priceChangeM5": -0.33,
-          "priceChangeH1": 27.59,
-          "ageMinutes": 173,
+          "volumeM5": 326.23,
+          "volume": 114700.61,
+          "buysM5": 2,
+          "sellsM5": 7,
+          "totalTradesM5": 9,
+          "buyPressureM5": 22.22222222222222,
+          "priceChangeM5": -8.77,
+          "priceChangeH1": -5.8,
+          "ageMinutes": 176,
           "url": "https://dexscreener.com/solana/cjj8qqimqztt26237uhujgy6lbheuwbasxngfptlhcej",
           "isBoosted": false,
           "isPumpfun": false
@@ -1325,8 +1358,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249942030,
-        "rugCheckAttemptAt": 1798249942030,
+        "aiAttemptAt": 1798250117196,
+        "rugCheckAttemptAt": 1798250117196,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1352,22 +1385,22 @@
       {
         "address": "J4ZkcGKp1pdvMW6w8DK2mwLVQQ5DSMD2fyHEWHYgpump",
         "firstSeen": 1798249942209,
-        "lastSeen": 1798249942209,
+        "lastSeen": 1798250117197,
         "current": {
           "address": "J4ZkcGKp1pdvMW6w8DK2mwLVQQ5DSMD2fyHEWHYgpump",
           "name": "Nigga Were Back",
           "symbol": "NWB",
-          "price": "0.00008235",
-          "liquidity": 21200.99,
-          "volumeM5": 265.49,
-          "volume": 55272.22,
-          "buysM5": 2,
-          "sellsM5": 3,
-          "totalTradesM5": 5,
-          "buyPressureM5": 40,
-          "priceChangeM5": 2.38,
-          "priceChangeH1": -2.62,
-          "ageMinutes": 18899,
+          "price": "0.00008257",
+          "liquidity": 21226.25,
+          "volumeM5": 67.68,
+          "volume": 51020.35,
+          "buysM5": 4,
+          "sellsM5": 2,
+          "totalTradesM5": 6,
+          "buyPressureM5": 66.66666666666666,
+          "priceChangeM5": 0.27,
+          "priceChangeH1": -1.51,
+          "ageMinutes": 18902,
           "url": "https://dexscreener.com/solana/ajnfzew6vtneo7ejhu982odynfpteapkxkyferaakkaq",
           "isBoosted": true,
           "isPumpfun": false
@@ -1378,8 +1411,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942209,
-        "rugCheckAttemptAt": 1798249942209,
+        "aiAttemptAt": 1798250117197,
+        "rugCheckAttemptAt": 1798250117197,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1405,22 +1438,22 @@
       {
         "address": "8eR2JE36nE1J4DDYJugm5yCE4nxEtkfkoS5eCmcg8UKu",
         "firstSeen": 1798249942210,
-        "lastSeen": 1798249942210,
+        "lastSeen": 1798250117389,
         "current": {
           "address": "8eR2JE36nE1J4DDYJugm5yCE4nxEtkfkoS5eCmcg8UKu",
           "name": "Office Noun",
           "symbol": "OFFICENOUN",
-          "price": "0.00006458",
-          "liquidity": 17791.43,
-          "volumeM5": 0.03,
-          "volume": 23908.49,
-          "buysM5": 3,
-          "sellsM5": 0,
-          "totalTradesM5": 3,
-          "buyPressureM5": 100,
-          "priceChangeM5": -3.11,
-          "priceChangeH1": -5.05,
-          "ageMinutes": 7021,
+          "price": "0.00006305",
+          "liquidity": 17567.15,
+          "volumeM5": 1.47,
+          "volume": 23909.95,
+          "buysM5": 1,
+          "sellsM5": 1,
+          "totalTradesM5": 2,
+          "buyPressureM5": 50,
+          "priceChangeM5": -2.32,
+          "priceChangeH1": -7.43,
+          "ageMinutes": 7024,
           "url": "https://dexscreener.com/solana/fk56jfswwstwuxpbdbc6awgjdkasac4emhttpkfoeuru",
           "isBoosted": true,
           "isPumpfun": false
@@ -1437,8 +1470,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249942210,
-        "rugCheckAttemptAt": 1798249942210,
+        "aiAttemptAt": 1798250117389,
+        "rugCheckAttemptAt": 1798250117389,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1464,7 +1497,7 @@
       {
         "address": "6uhpRe8UnSPxEBPu1N5ryPeztcPjNxRMS7pAvoW9pump",
         "firstSeen": 1798249942210,
-        "lastSeen": 1798249942210,
+        "lastSeen": 1798250117390,
         "current": {
           "address": "6uhpRe8UnSPxEBPu1N5ryPeztcPjNxRMS7pAvoW9pump",
           "name": "Litterbook",
@@ -1478,8 +1511,8 @@
           "totalTradesM5": 0,
           "buyPressureM5": null,
           "priceChangeM5": 0,
-          "priceChangeH1": -4.29,
-          "ageMinutes": 6966,
+          "priceChangeH1": 0.7,
+          "ageMinutes": 6969,
           "url": "https://dexscreener.com/solana/hxnpgob9jaklhyyq95f4afqjsfjmjyedqbec2rppmu71",
           "isBoosted": true,
           "isPumpfun": false
@@ -1490,8 +1523,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942210,
-        "rugCheckAttemptAt": 1798249942210,
+        "aiAttemptAt": 1798250117390,
+        "rugCheckAttemptAt": 1798250117390,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1517,22 +1550,22 @@
       {
         "address": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
         "firstSeen": 1798249942210,
-        "lastSeen": 1798249942210,
+        "lastSeen": 1798250117390,
         "current": {
           "address": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
           "name": "three.ws",
           "symbol": "three",
-          "price": "0.0007441",
-          "liquidity": 151593.22,
-          "volumeM5": 298.96,
-          "volume": 172292.62,
-          "buysM5": 86,
+          "price": "0.0007296",
+          "liquidity": 150056.56,
+          "volumeM5": 121.27,
+          "volume": 171483.61,
+          "buysM5": 87,
           "sellsM5": 31,
-          "totalTradesM5": 117,
-          "buyPressureM5": 73.50427350427351,
-          "priceChangeM5": -0.39,
-          "priceChangeH1": -4.33,
-          "ageMinutes": 346723,
+          "totalTradesM5": 118,
+          "buyPressureM5": 73.72881355932203,
+          "priceChangeM5": -2.24,
+          "priceChangeH1": -4.59,
+          "ageMinutes": 346726,
           "url": "https://dexscreener.com/solana/5byl7mzolabynwmpzkpkjf4mgkz7febzranos19pre2z",
           "isBoosted": true,
           "isPumpfun": false
@@ -1543,8 +1576,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942210,
-        "rugCheckAttemptAt": 1798249942210,
+        "aiAttemptAt": 1798250117390,
+        "rugCheckAttemptAt": 1798250117390,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1570,22 +1603,22 @@
       {
         "address": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
         "firstSeen": 1798249942361,
-        "lastSeen": 1798249942361,
+        "lastSeen": 1798250117563,
         "current": {
           "address": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
           "name": "Cartoon Money",
           "symbol": "CBUCKS",
-          "price": "0.004016",
-          "liquidity": 232964.82,
-          "volumeM5": 5.94,
-          "volume": 35205.97,
+          "price": "0.003937",
+          "liquidity": 230650.33,
+          "volumeM5": 245.43,
+          "volume": 35376.06,
           "buysM5": 1,
-          "sellsM5": 0,
-          "totalTradesM5": 1,
-          "buyPressureM5": 100,
-          "priceChangeM5": 1.78,
-          "priceChangeH1": 4.43,
-          "ageMinutes": 115642,
+          "sellsM5": 1,
+          "totalTradesM5": 2,
+          "buyPressureM5": 50,
+          "priceChangeM5": -0.21,
+          "priceChangeH1": 2.39,
+          "ageMinutes": 115645,
           "url": "https://dexscreener.com/solana/b4cp45pgifvm5faxfh6aev8qz3eunqnqgbw7kuc7mhnb",
           "isBoosted": true,
           "isPumpfun": false
@@ -1596,8 +1629,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942361,
-        "rugCheckAttemptAt": 1798249942361,
+        "aiAttemptAt": 1798250117563,
+        "rugCheckAttemptAt": 1798250117563,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1623,22 +1656,22 @@
       {
         "address": "6zKQyyENAn3jVWEQ9Z5WL51kUoxKhy1vS2rXbbTypump",
         "firstSeen": 1798249942360,
-        "lastSeen": 1798249942360,
+        "lastSeen": 1798250117562,
         "current": {
           "address": "6zKQyyENAn3jVWEQ9Z5WL51kUoxKhy1vS2rXbbTypump",
           "name": "This will make ur monthly salary",
           "symbol": "Salary",
           "price": "0.000002843",
           "liquidity": 2426.92,
-          "volumeM5": 7.59,
+          "volumeM5": 0,
           "volume": 21928.44,
           "buysM5": 0,
-          "sellsM5": 1,
-          "totalTradesM5": 1,
-          "buyPressureM5": 0,
-          "priceChangeM5": -0.66,
+          "sellsM5": 0,
+          "totalTradesM5": 0,
+          "buyPressureM5": null,
+          "priceChangeM5": 0,
           "priceChangeH1": 10.62,
-          "ageMinutes": 250,
+          "ageMinutes": 253,
           "url": "https://dexscreener.com/solana/2gxcgc3tp1cbcp9x8wvade54zgxxav3gmyjafdwogsgr",
           "isBoosted": true,
           "isPumpfun": false
@@ -1655,8 +1688,8 @@
         },
         "rugCheckStatus": "MEDIUM",
         "analysis": null,
-        "aiAttemptAt": 1798249942360,
-        "rugCheckAttemptAt": 1798249942360,
+        "aiAttemptAt": 1798250117562,
+        "rugCheckAttemptAt": 1798250117562,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1682,40 +1715,31 @@
       {
         "address": "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
         "firstSeen": 1798249942361,
-        "lastSeen": 1798249942361,
+        "lastSeen": 1798250117563,
         "current": {
           "address": "BWRoQeGzCMJPLgk83YDHNKShDoG5ANrZWLeWV5cgpump",
           "name": "Doge Help Somebody",
           "symbol": "DOGEHELP",
-          "price": "0.000001259",
-          "liquidity": 1411.58,
-          "volumeM5": 1.84,
-          "volume": 932547.88,
+          "price": "0.000001256",
+          "liquidity": 1408.76,
+          "volumeM5": 2.81,
+          "volume": 932548.85,
           "buysM5": 0,
-          "sellsM5": 1,
-          "totalTradesM5": 1,
+          "sellsM5": 2,
+          "totalTradesM5": 2,
           "buyPressureM5": 0,
-          "priceChangeM5": 0.11,
-          "priceChangeH1": -1.82,
-          "ageMinutes": 321,
+          "priceChangeM5": -0.12,
+          "priceChangeH1": 0.08,
+          "ageMinutes": 323,
           "url": "https://dexscreener.com/solana/5mjramtithe1mruvmuhxsdqauvmq6jwfnspq4nw8npya",
           "isBoosted": true,
           "isPumpfun": false
         },
-        "rugCheck": {
-          "score": 33,
-          "risks": [
-            {
-              "name": "Low Liquidity",
-              "level": "danger",
-              "description": "Low amount of liquidity in the token pool"
-            }
-          ]
-        },
-        "rugCheckStatus": "MEDIUM",
+        "rugCheck": null,
+        "rugCheckStatus": "UNAVAILABLE",
         "analysis": null,
-        "aiAttemptAt": 1798249942361,
-        "rugCheckAttemptAt": 1798249942361,
+        "aiAttemptAt": 1798250117563,
+        "rugCheckAttemptAt": 1798250117563,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1741,22 +1765,22 @@
       {
         "address": "61ZExsqwkQdbSBDjkPYya4UFHGvCtDCTAzz34iYuf4A4",
         "firstSeen": 1798249942360,
-        "lastSeen": 1798249942360,
+        "lastSeen": 1798250117390,
         "current": {
           "address": "61ZExsqwkQdbSBDjkPYya4UFHGvCtDCTAzz34iYuf4A4",
           "name": "ZOGE",
           "symbol": "ZOGE",
-          "price": "0.001889",
-          "liquidity": 96057.53,
-          "volumeM5": 240.46,
-          "volume": 139221.9,
-          "buysM5": 79,
-          "sellsM5": 25,
-          "totalTradesM5": 104,
-          "buyPressureM5": 75.96153846153845,
-          "priceChangeM5": 1.44,
-          "priceChangeH1": 14.27,
-          "ageMinutes": 26121,
+          "price": "0.001803",
+          "liquidity": 93717.72,
+          "volumeM5": 2307.09,
+          "volume": 141167.97,
+          "buysM5": 89,
+          "sellsM5": 35,
+          "totalTradesM5": 124,
+          "buyPressureM5": 71.7741935483871,
+          "priceChangeM5": -3.57,
+          "priceChangeH1": 10.81,
+          "ageMinutes": 26124,
           "url": "https://dexscreener.com/solana/uqsejnkhstusxkz3a33g9zt5f3yfn4haug1ayzmkfye",
           "isBoosted": true,
           "isPumpfun": false
@@ -1767,8 +1791,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942360,
-        "rugCheckAttemptAt": 1798249942360,
+        "aiAttemptAt": 1798250117390,
+        "rugCheckAttemptAt": 1798250117390,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1794,34 +1818,31 @@
       {
         "address": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
         "firstSeen": 1798249942818,
-        "lastSeen": 1798249942818,
+        "lastSeen": 1798250117735,
         "current": {
           "address": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
           "name": "So Did Jesus",
           "symbol": "Jesus",
-          "price": "0.00007025",
-          "liquidity": 24781.52,
-          "volumeM5": 198.71,
-          "volume": 125844.84,
-          "buysM5": 5,
-          "sellsM5": 4,
-          "totalTradesM5": 9,
-          "buyPressureM5": 55.55555555555556,
-          "priceChangeM5": 1.66,
-          "priceChangeH1": -4.03,
-          "ageMinutes": 31460,
+          "price": "0.00006572",
+          "liquidity": 23937.85,
+          "volumeM5": 598.35,
+          "volume": 126352.12,
+          "buysM5": 7,
+          "sellsM5": 7,
+          "totalTradesM5": 14,
+          "buyPressureM5": 50,
+          "priceChangeM5": -3.43,
+          "priceChangeH1": -9.46,
+          "ageMinutes": 31463,
           "url": "https://dexscreener.com/solana/6qbztrqjwfe5o57yvivdhbjizxowrv4pw5nz9icsgbby",
           "isBoosted": true,
           "isPumpfun": false
         },
-        "rugCheck": {
-          "score": 1,
-          "risks": []
-        },
-        "rugCheckStatus": "LOW",
+        "rugCheck": null,
+        "rugCheckStatus": "UNAVAILABLE",
         "analysis": null,
-        "aiAttemptAt": 1798249942818,
-        "rugCheckAttemptAt": 1798249942818,
+        "aiAttemptAt": 1798250117735,
+        "rugCheckAttemptAt": 1798250117735,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1847,22 +1868,22 @@
       {
         "address": "aqQRs3UJmHs7ktoLo46HZAzvG9P3oCoZ41nENqFbory",
         "firstSeen": 1798249942818,
-        "lastSeen": 1798249942818,
+        "lastSeen": 1798250117563,
         "current": {
           "address": "aqQRs3UJmHs7ktoLo46HZAzvG9P3oCoZ41nENqFbory",
           "name": "Alpie",
           "symbol": "PIE",
-          "price": "1.96",
-          "liquidity": 104387.9,
-          "volumeM5": 147.9,
-          "volume": 148460.56,
-          "buysM5": 1,
-          "sellsM5": 1,
-          "totalTradesM5": 2,
+          "price": "1.84",
+          "liquidity": 100967.55,
+          "volumeM5": 1493.75,
+          "volume": 149954.32,
+          "buysM5": 2,
+          "sellsM5": 2,
+          "totalTradesM5": 4,
           "buyPressureM5": 50,
-          "priceChangeM5": -0.21,
-          "priceChangeH1": 2.05,
-          "ageMinutes": 497722,
+          "priceChangeM5": -6.44,
+          "priceChangeH1": -4.53,
+          "ageMinutes": 497725,
           "url": "https://dexscreener.com/solana/h1hkfyy8ga3oybkxk4htiezfpbsdh8ot5bsbrjjqj79v",
           "isBoosted": true,
           "isPumpfun": false
@@ -1873,8 +1894,8 @@
         },
         "rugCheckStatus": "LOW",
         "analysis": null,
-        "aiAttemptAt": 1798249942818,
-        "rugCheckAttemptAt": 1798249942818,
+        "aiAttemptAt": 1798250117563,
+        "rugCheckAttemptAt": 1798250117563,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1900,34 +1921,31 @@
       {
         "address": "49wR7hXJhdJQ5Ji6S6gvQFBkNE7wS6EZL87pz2YSpump",
         "firstSeen": 1798249942819,
-        "lastSeen": 1798249942819,
+        "lastSeen": 1798250117735,
         "current": {
           "address": "49wR7hXJhdJQ5Ji6S6gvQFBkNE7wS6EZL87pz2YSpump",
           "name": "Help Somebody",
           "symbol": "wobbles",
-          "price": "0.00009068",
-          "liquidity": 20303.16,
-          "volumeM5": 1774.35,
-          "volume": 1152560,
-          "buysM5": 301,
-          "sellsM5": 158,
-          "totalTradesM5": 459,
-          "buyPressureM5": 65.57734204793029,
-          "priceChangeM5": 0.08,
-          "priceChangeH1": 4.58,
-          "ageMinutes": 462,
+          "price": "0.00009706",
+          "liquidity": 21040.15,
+          "volumeM5": 1857.79,
+          "volume": 1153561.63,
+          "buysM5": 239,
+          "sellsM5": 130,
+          "totalTradesM5": 369,
+          "buyPressureM5": 64.76964769647697,
+          "priceChangeM5": -1.2,
+          "priceChangeH1": 15.87,
+          "ageMinutes": 465,
           "url": "https://dexscreener.com/solana/8aqgnc6kwfnbgtg4fsgrrwl5uitkeboc4ahkbvvyzuyr",
           "isBoosted": true,
           "isPumpfun": false
         },
-        "rugCheck": {
-          "score": 1,
-          "risks": []
-        },
-        "rugCheckStatus": "LOW",
+        "rugCheck": null,
+        "rugCheckStatus": "UNAVAILABLE",
         "analysis": null,
-        "aiAttemptAt": 1798249942819,
-        "rugCheckAttemptAt": 1798249942819,
+        "aiAttemptAt": 1798250117735,
+        "rugCheckAttemptAt": 1798250117735,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -1953,22 +1971,22 @@
       {
         "address": "GARmxDnHDXWZKuxsth5Ma8Uy7mSnjut7JHjn4bBApump",
         "firstSeen": 1798249942819,
-        "lastSeen": 1798249942819,
+        "lastSeen": 1798250117736,
         "current": {
           "address": "GARmxDnHDXWZKuxsth5Ma8Uy7mSnjut7JHjn4bBApump",
           "name": "2027 coin",
           "symbol": "2027",
-          "price": "0.00002623",
-          "liquidity": 9735.88,
-          "volumeM5": 61.74,
-          "volume": 136983.33,
-          "buysM5": 0,
-          "sellsM5": 1,
-          "totalTradesM5": 1,
-          "buyPressureM5": 0,
-          "priceChangeM5": -1.34,
-          "priceChangeH1": -5.27,
-          "ageMinutes": 693,
+          "price": "0.00002390",
+          "liquidity": 9253.9,
+          "volumeM5": 1642.54,
+          "volume": 138564.13,
+          "buysM5": 17,
+          "sellsM5": 8,
+          "totalTradesM5": 25,
+          "buyPressureM5": 68,
+          "priceChangeM5": -10.09,
+          "priceChangeH1": -16.06,
+          "ageMinutes": 696,
           "url": "https://dexscreener.com/solana/3vj95qwdf567xq9qxendxrq28dnjbuxbzggztgr57znu",
           "isBoosted": true,
           "isPumpfun": false
@@ -1976,8 +1994,8 @@
         "rugCheck": null,
         "rugCheckStatus": "UNAVAILABLE",
         "analysis": null,
-        "aiAttemptAt": 1798249942819,
-        "rugCheckAttemptAt": 1798249942819,
+        "aiAttemptAt": 1798250117736,
+        "rugCheckAttemptAt": 1798250117736,
         "holders": {
           "available": false,
           "reason": "SOLANA_RPC_URL not configured"
@@ -2028,6 +2046,14 @@
           "buysM5": 0,
           "price": 0.000001259,
           "priceChangeM5": 0.11
+        },
+        {
+          "timestamp": 1798250117734,
+          "volumeM5": 2.81,
+          "tradesM5": 2,
+          "buysM5": 0,
+          "price": 0.000001256,
+          "priceChangeM5": -0.12
         }
       ]
     ],
@@ -2057,6 +2083,14 @@
           "buysM5": 0,
           "price": 0.000002843,
           "priceChangeM5": -0.66
+        },
+        {
+          "timestamp": 1798250117734,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.000002843,
+          "priceChangeM5": 0
         }
       ]
     ],
@@ -2126,6 +2160,14 @@
           "buysM5": 1,
           "price": 0.00000185,
           "priceChangeM5": -0.1
+        },
+        {
+          "timestamp": 1798250116302,
+          "volumeM5": 0.01,
+          "tradesM5": 1,
+          "buysM5": 0,
+          "price": 0.000001851,
+          "priceChangeM5": 0.05
         }
       ]
     ],
@@ -2134,6 +2176,14 @@
       [
         {
           "timestamp": 1798249940480,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.000001214,
+          "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250116475,
           "volumeM5": 0,
           "tradesM5": 0,
           "buysM5": 0,
@@ -2152,6 +2202,14 @@
           "buysM5": 0,
           "price": 0.000001808,
           "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250116479,
+          "volumeM5": 0.6,
+          "tradesM5": 1,
+          "buysM5": 0,
+          "price": 0.000001807,
+          "priceChangeM5": -0.05
         }
       ]
     ],
@@ -2165,6 +2223,14 @@
           "buysM5": 1,
           "price": 0.000001729,
           "priceChangeM5": -7.2
+        },
+        {
+          "timestamp": 1798250116474,
+          "volumeM5": 15.4,
+          "tradesM5": 6,
+          "buysM5": 1,
+          "price": 0.000001744,
+          "priceChangeM5": 0.38
         }
       ]
     ],
@@ -2173,6 +2239,14 @@
       [
         {
           "timestamp": 1798249941325,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.00000173,
+          "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250116813,
           "volumeM5": 0,
           "tradesM5": 0,
           "buysM5": 0,
@@ -2191,6 +2265,14 @@
           "buysM5": 29,
           "price": 0.000008699,
           "priceChangeM5": 1.51
+        },
+        {
+          "timestamp": 1798250116984,
+          "volumeM5": 555.4,
+          "tradesM5": 42,
+          "buysM5": 31,
+          "price": 0.000008835,
+          "priceChangeM5": 5.53
         }
       ]
     ],
@@ -2204,6 +2286,14 @@
           "buysM5": 2,
           "price": 0.00001584,
           "priceChangeM5": -0.7
+        },
+        {
+          "timestamp": 1798250116986,
+          "volumeM5": 30.75,
+          "tradesM5": 6,
+          "buysM5": 1,
+          "price": 0.00001584,
+          "priceChangeM5": -0.9
         }
       ]
     ],
@@ -2217,6 +2307,14 @@
           "buysM5": 128,
           "price": 0.0001357,
           "priceChangeM5": 2.06
+        },
+        {
+          "timestamp": 1798250116990,
+          "volumeM5": 5757.47,
+          "tradesM5": 145,
+          "buysM5": 95,
+          "price": 0.0001378,
+          "priceChangeM5": -4.37
         }
       ]
     ],
@@ -2230,6 +2328,14 @@
           "buysM5": 4,
           "price": 0.000007003,
           "priceChangeM5": -0.66
+        },
+        {
+          "timestamp": 1798250116986,
+          "volumeM5": 117.75,
+          "tradesM5": 3,
+          "buysM5": 0,
+          "price": 0.000006581,
+          "priceChangeM5": -6.18
         }
       ]
     ],
@@ -2243,6 +2349,14 @@
           "buysM5": 201,
           "price": 0.00001209,
           "priceChangeM5": -32.67
+        },
+        {
+          "timestamp": 1798250116054,
+          "volumeM5": 5946.18,
+          "tradesM5": 283,
+          "buysM5": 143,
+          "price": 0.00001124,
+          "priceChangeM5": -34.63
         }
       ]
     ],
@@ -2256,6 +2370,14 @@
           "buysM5": 959,
           "price": 0.0006788,
           "priceChangeM5": 3.65
+        },
+        {
+          "timestamp": 1798250116128,
+          "volumeM5": 20389.72,
+          "tradesM5": 1453,
+          "buysM5": 1035,
+          "price": 0.0006487,
+          "priceChangeM5": 6.73
         }
       ]
     ],
@@ -2264,6 +2386,14 @@
       [
         {
           "timestamp": 1798249939302,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.00002524,
+          "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250115793,
           "volumeM5": 0,
           "tradesM5": 0,
           "buysM5": 0,
@@ -2282,6 +2412,14 @@
           "buysM5": 0,
           "price": 0.000001815,
           "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250115787,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.000001815,
+          "priceChangeM5": 0
         }
       ]
     ],
@@ -2295,6 +2433,14 @@
           "buysM5": 39,
           "price": 0.00002033,
           "priceChangeM5": 23.56
+        },
+        {
+          "timestamp": 1798250116300,
+          "volumeM5": 1452.93,
+          "tradesM5": 41,
+          "buysM5": 19,
+          "price": 0.00001638,
+          "priceChangeM5": -16.02
         }
       ]
     ],
@@ -2308,6 +2454,14 @@
           "buysM5": 48,
           "price": 0.00002009,
           "priceChangeM5": 21.27
+        },
+        {
+          "timestamp": 1798250116301,
+          "volumeM5": 6766.95,
+          "tradesM5": 123,
+          "buysM5": 87,
+          "price": 0.00002276,
+          "priceChangeM5": 18.13
         }
       ]
     ],
@@ -2321,6 +2475,14 @@
           "buysM5": 1024,
           "price": 0.0002333,
           "priceChangeM5": 11.79
+        },
+        {
+          "timestamp": 1798250116299,
+          "volumeM5": 54289.69,
+          "tradesM5": 1683,
+          "buysM5": 1161,
+          "price": 0.0002592,
+          "priceChangeM5": 19.59
         }
       ]
     ],
@@ -2334,6 +2496,14 @@
           "buysM5": 0,
           "price": 0.000008907,
           "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250117195,
+          "volumeM5": 53.61,
+          "tradesM5": 5,
+          "buysM5": 4,
+          "price": 0.000008053,
+          "priceChangeM5": -9.58
         }
       ]
     ],
@@ -2342,6 +2512,14 @@
       [
         {
           "timestamp": 1798249942016,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.000001753,
+          "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250117160,
           "volumeM5": 0,
           "tradesM5": 0,
           "buysM5": 0,
@@ -2360,6 +2538,14 @@
           "buysM5": 0,
           "price": 0.000001699,
           "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250117162,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.000001699,
+          "priceChangeM5": 0
         }
       ]
     ],
@@ -2368,6 +2554,14 @@
       [
         {
           "timestamp": 1798249942029,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.00001359,
+          "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250117160,
           "volumeM5": 0,
           "tradesM5": 0,
           "buysM5": 0,
@@ -2386,6 +2580,14 @@
           "buysM5": 0,
           "price": 0.000002275,
           "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250117368,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.000002275,
+          "priceChangeM5": 0
         }
       ]
     ],
@@ -2399,6 +2601,14 @@
           "buysM5": 5,
           "price": 0.000004522,
           "priceChangeM5": -1.99
+        },
+        {
+          "timestamp": 1798250117389,
+          "volumeM5": 134.28,
+          "tradesM5": 29,
+          "buysM5": 24,
+          "price": 0.000004827,
+          "priceChangeM5": 6.35
         }
       ]
     ],
@@ -2425,6 +2635,14 @@
           "buysM5": 1,
           "price": 0.00001078,
           "priceChangeM5": -0.33
+        },
+        {
+          "timestamp": 1798250117368,
+          "volumeM5": 326.23,
+          "tradesM5": 9,
+          "buysM5": 2,
+          "price": 0.000009837,
+          "priceChangeM5": -8.77
         }
       ]
     ],
@@ -2438,6 +2656,14 @@
           "buysM5": 2,
           "price": 0.00008235,
           "priceChangeM5": 2.38
+        },
+        {
+          "timestamp": 1798250117366,
+          "volumeM5": 67.68,
+          "tradesM5": 6,
+          "buysM5": 4,
+          "price": 0.00008257,
+          "priceChangeM5": 0.27
         }
       ]
     ],
@@ -2451,6 +2677,14 @@
           "buysM5": 3,
           "price": 0.00006458,
           "priceChangeM5": -3.11
+        },
+        {
+          "timestamp": 1798250117561,
+          "volumeM5": 1.47,
+          "tradesM5": 2,
+          "buysM5": 1,
+          "price": 0.00006305,
+          "priceChangeM5": -2.32
         }
       ]
     ],
@@ -2459,6 +2693,14 @@
       [
         {
           "timestamp": 1798249942359,
+          "volumeM5": 0,
+          "tradesM5": 0,
+          "buysM5": 0,
+          "price": 0.0001199,
+          "priceChangeM5": 0
+        },
+        {
+          "timestamp": 1798250117562,
           "volumeM5": 0,
           "tradesM5": 0,
           "buysM5": 0,
@@ -2477,6 +2719,14 @@
           "buysM5": 86,
           "price": 0.0007441,
           "priceChangeM5": -0.39
+        },
+        {
+          "timestamp": 1798250117559,
+          "volumeM5": 121.27,
+          "tradesM5": 118,
+          "buysM5": 87,
+          "price": 0.0007296,
+          "priceChangeM5": -2.24
         }
       ]
     ],
@@ -2490,6 +2740,14 @@
           "buysM5": 1,
           "price": 0.004016,
           "priceChangeM5": 1.78
+        },
+        {
+          "timestamp": 1798250117734,
+          "volumeM5": 245.43,
+          "tradesM5": 2,
+          "buysM5": 1,
+          "price": 0.003937,
+          "priceChangeM5": -0.21
         }
       ]
     ],
@@ -2503,6 +2761,14 @@
           "buysM5": 79,
           "price": 0.001889,
           "priceChangeM5": 1.44
+        },
+        {
+          "timestamp": 1798250117559,
+          "volumeM5": 2307.09,
+          "tradesM5": 124,
+          "buysM5": 89,
+          "price": 0.001803,
+          "priceChangeM5": -3.57
         }
       ]
     ],
@@ -2516,6 +2782,14 @@
           "buysM5": 5,
           "price": 0.00007025,
           "priceChangeM5": 1.66
+        },
+        {
+          "timestamp": 1798250117905,
+          "volumeM5": 598.35,
+          "tradesM5": 14,
+          "buysM5": 7,
+          "price": 0.00006572,
+          "priceChangeM5": -3.43
         }
       ]
     ],
@@ -2529,6 +2803,14 @@
           "buysM5": 1,
           "price": 1.96,
           "priceChangeM5": -0.21
+        },
+        {
+          "timestamp": 1798250117732,
+          "volumeM5": 1493.75,
+          "tradesM5": 4,
+          "buysM5": 2,
+          "price": 1.84,
+          "priceChangeM5": -6.44
         }
       ]
     ],
@@ -2542,6 +2824,14 @@
           "buysM5": 301,
           "price": 0.00009068,
           "priceChangeM5": 0.08
+        },
+        {
+          "timestamp": 1798250117905,
+          "volumeM5": 1857.79,
+          "tradesM5": 369,
+          "buysM5": 239,
+          "price": 0.00009706,
+          "priceChangeM5": -1.2
         }
       ]
     ],
@@ -2555,11 +2845,19 @@
           "buysM5": 0,
           "price": 0.00002623,
           "priceChangeM5": -1.34
+        },
+        {
+          "timestamp": 1798250117908,
+          "volumeM5": 1642.54,
+          "tradesM5": 25,
+          "buysM5": 17,
+          "price": 0.0000239,
+          "priceChangeM5": -10.09
         }
       ]
     ]
   ],
   "performanceTracker": [],
   "holderCache": [],
-  "updatedAt": "2026-12-26T01:52:22.984Z"
+  "updatedAt": "2026-12-26T01:55:17.909Z"
 }
