@@ -1,46 +1,418 @@
-
 name: SOLVEX AI Scanner
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-57/5 * * * *"
+
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
-  group: solvex-scanner
+  group: solvex-ai-scanner
   cancel-in-progress: false
 
 jobs:
-  scan:
+  scanner:
+    name: SOLVEX AI Market Scanner
+
     runs-on: ubuntu-latest
+
     timeout-minutes: 10
-    permissions:
-      contents: write
 
     steps:
+
+      # ==========================================
+      # CHECKOUT REPOSITORY
+      # ==========================================
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: true
 
-      - name: Set up Node.js
+      # ==========================================
+      # NODE.JS
+      # ==========================================
+
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Check Node.js
+        run: |
+          echo "================================"
+          echo "SOLVEX AI SCANNER"
+          echo "================================"
 
-      - name: Run scanner
+          node --version
+          npm --version
+
+          echo "Current UTC time:"
+          date -u
+
+      # ==========================================
+      # FIND SCANNER FILE
+      # ==========================================
+
+      - name: Detect scanner file
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -f scanner.cjs ]; then
+
+            echo "SCANNER_FILE=scanner.cjs" >> "$GITHUB_ENV"
+            echo "Found scanner.cjs"
+
+          elif [ -f scanner.js ]; then
+
+            echo "SCANNER_FILE=scanner.js" >> "$GITHUB_ENV"
+            echo "Found scanner.js"
+
+          elif [ -f index.js ]; then
+
+            echo "SCANNER_FILE=index.js" >> "$GITHUB_ENV"
+            echo "Found index.js"
+
+          elif [ -f bot.js ]; then
+
+            echo "SCANNER_FILE=bot.js" >> "$GITHUB_ENV"
+            echo "Found bot.js"
+
+          else
+
+            echo "::error::Scanner JavaScript file not found."
+            exit 1
+
+          fi
+
+      # ==========================================
+      # VALIDATE JAVASCRIPT
+      # ==========================================
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cp "$SCANNER_FILE" .solvex-runtime.cjs
+
+          node --check .solvex-runtime.cjs
+
+          echo "JavaScript syntax is valid."
+
+      # ==========================================
+      # CHECK SECRETS
+      # ==========================================
+
+      - name: Verify configuration
+        shell: bash
+
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
-        run: node index.js
 
-      - name: Save scanner state
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+
         run: |
+          set -euo pipefail
+
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "::error::Missing TELEGRAM_BOT_TOKEN"
+            exit 1
+          fi
+
+          if [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::error::Missing TELEGRAM_CHAT_ID"
+            exit 1
+          fi
+
+          echo "Telegram configuration found."
+
+          if [ -n "$GROQ_API_KEY" ]; then
+            echo "Groq AI enabled."
+          else
+            echo "::warning::Groq API key missing."
+          fi
+
+          if [ -n "$XAI_API_KEY" ]; then
+            echo "Grok AI enabled."
+          else
+            echo "::warning::Grok API key missing."
+          fi
+
+          if [ -n "$SOLANA_RPC_URL" ]; then
+            echo "Solana RPC enabled."
+          else
+            echo "::warning::Holder analysis disabled."
+          fi
+
+      # ==========================================
+      # RESTORE SCANNER STATE
+      # ==========================================
+
+      - name: Restore scanner state
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -f scanner-state.json ]; then
+
+            echo "Previous scanner state found."
+
+            node <<'NODE'
+          const fs = require("node:fs");
+
+          const state = JSON.parse(
+            fs.readFileSync(
+              "scanner-state.json",
+              "utf8"
+            )
+          );
+
+          if (!state || typeof state !== "object") {
+            throw new Error("Invalid scanner state");
+          }
+
+          console.log(
+            "Candidates:",
+            state.candidates?.length || 0
+          );
+
+          console.log(
+            "Sent signals:",
+            state.sentSignals?.length || 0
+          );
+
+          console.log(
+            "Cooldowns:",
+            state.cooldownMap?.length || 0
+          );
+
+          console.log(
+            "Groq requests:",
+            state.aiRequestTimestamps?.length || 0
+          );
+
+          console.log(
+            "Grok requests:",
+            state.grokRequestTimestamps?.length || 0
+          );
+
+          console.log(
+            "Performance records:",
+            state.performanceTracker?.length || 0
+          );
+
+          console.log(
+            "Last update:",
+            state.updatedAt || "Unknown"
+          );
+          NODE
+
+          else
+
+            echo "No previous state found."
+            echo "Scanner will start fresh."
+
+          fi
+
+      # ==========================================
+      # RUN SOLVEX AI
+      # ==========================================
+
+      - name: Run SOLVEX AI Scanner
+        id: scan
+        timeout-minutes: 7
+
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          GROK_MODEL: ${{ vars.GROK_MODEL }}
+
+          NODE_ENV: production
+
+          DRY_RUN: "0"
+          ONCE: "1"
+
+        shell: bash
+
+        run: |
+          set -euo pipefail
+
+          echo "================================"
+          echo "STARTING SOLVEX AI"
+          echo "================================"
+
+          echo "Loading market data..."
+          echo "Checking Solana tokens..."
+          echo "Running risk analysis..."
+
+          node .solvex-runtime.cjs
+
+          echo "================================"
+          echo "SCAN COMPLETED"
+          echo "================================"
+
+      # ==========================================
+      # SAVE SCANNER STATE
+      # ==========================================
+
+      - name: Save and synchronize scanner state
+        if: ${{ always() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure') }}
+
+        shell: bash
+
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+        run: |
+          set -euo pipefail
+
+          if [ ! -f scanner-state.json ]; then
+            echo "::error::Scanner state was not generated."
+            exit 1
+          fi
+
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const state = JSON.parse(
+            fs.readFileSync(
+              "scanner-state.json",
+              "utf8"
+            )
+          );
+
+          if (
+            !Number.isInteger(state.activeWindowId) ||
+            !Array.isArray(state.candidates) ||
+            !Array.isArray(state.sentSignals) ||
+            !Array.isArray(state.cooldownMap)
+          ) {
+            throw new Error(
+              "Invalid scanner state. Save aborted."
+            );
+          }
+
+          console.log("Scanner state validated.");
+          NODE
+
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scanner-state.json
-          git diff --cached --quiet || git commit -m "Update scanner state"
-          git push
+
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -f -- scanner-state.json
+
+          if git diff --cached --quiet; then
+
+            echo "No state changes."
+            exit 0
+
+          fi
+
+          git commit -m \
+            "Update SOLVEX scanner state [skip ci]"
+
+          for attempt in 1 2 3; do
+
+            echo "State save attempt $attempt"
+
+            if git push origin "HEAD:$DEFAULT_BRANCH"; then
+
+              echo "Scanner state saved successfully."
+              exit 0
+
+            fi
+
+            echo "Synchronizing repository..."
+
+            git fetch origin "$DEFAULT_BRANCH"
+
+            git rebase FETCH_HEAD || {
+              git rebase --abort || true
+              echo "::error::State synchronization conflict."
+              exit 1
+            }
+
+            sleep 5
+
+          done
+
+          echo "::error::Failed to save scanner state."
+
+          exit 1
+
+      # ==========================================
+      # WORKFLOW SUMMARY
+      # ==========================================
+
+      - name: Generate scanner report
+        if: always()
+
+        shell: bash
+
+        env:
+          SCAN_RESULT: ${{ steps.scan.outcome }}
+
+        run: |
+          echo "## SOLVEX AI Scanner" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Scan result: $SCAN_RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Execution time: $(date -u)" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f scanner-state.json ]; then
+
+            node <<'NODE'
+          const fs = require("node:fs");
+
+          const state = JSON.parse(
+            fs.readFileSync(
+              "scanner-state.json",
+              "utf8"
+            )
+          );
+
+          const report = [
+            "",
+            "| Metric | Value |",
+            "|---|---:|",
+            `| Candidates | ${state.candidates?.length || 0} |`,
+            `| Signals sent in window | ${state.sentSignals?.length || 0} |`,
+            `| Cooldowns | ${state.cooldownMap?.length || 0} |`,
+            `| Groq requests | ${state.aiRequestTimestamps?.length || 0}/80 |`,
+            `| Grok requests | ${state.grokRequestTimestamps?.length || 0}/80 |`,
+            `| Performance records | ${state.performanceTracker?.length || 0} |`,
+            `| Momentum records | ${state.momentumHistory?.length || 0} |`,
+            `| Holder cache | ${state.holderCache?.length || 0} |`,
+            ""
+          ].join("\n");
+
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            report
+          );
+          NODE
+
+          fi
