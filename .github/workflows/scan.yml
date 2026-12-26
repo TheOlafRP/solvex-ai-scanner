@@ -1,9 +1,6 @@
 name: SOLVEX AI V3.2 - DUAL GROQ
 
 on:
-  schedule:
-    - cron: "2-57/5 * * * *"
-
   workflow_dispatch:
     inputs:
       test_ai:
@@ -46,3 +43,7 @@ jobs:
           const fs = require('node:fs');
 
           const E = process.env;
+
+          const file = 'scanner-state.json';
+
+          const S = fs.existsSync(file)
