@@ -1003,7 +1003,7 @@ jobs:
 
               "🚀 SOLVEX AI | SOLANA PULSE",
 
-              "🕒 " + time + " · Slovakia",
+              
 
               "━━━━━━━━━━━━━━━━━━",
 
@@ -1313,3 +1313,6 @@ jobs:
           NODE
 
           fi
+
+
+      
