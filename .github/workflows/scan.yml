@@ -1188,6 +1188,59 @@ jobs:
               'Sampled USD quotes, up to 7m late. Missing quotes excluded. Paper costs 1% per side, FX held constant.');
             return lines;
           }
+          async function deliver(batch){
+            while(batch.items.length){
+              const {d,text,signal}=batch.items[0];
+              if(batch.slot!==slot || Math.floor(Date.now()/900000)!==slot)throw Error('Expired scan');
+              if(d && (!valid(d.a)||!text.includes(d.a)))throw Error('Invalid CA');
+              const body={chat_id:E.TELEGRAM_CHAT_ID.trim(),text,disable_web_page_preview:true};
+              if(d){
+                body.reply_markup={inline_keyboard:[[{text:'📋 Kopírovať CA · $'+d.symbol,copy_text:{text:d.a}}]]};
+                const offset=text.indexOf(d.a);
+                body.entities=[{type:'code',offset,length:d.a.length}];
+              }
+              let sent;
+              try{
+                const response=await fetch('https://api.telegram.org/bot'+E.TELEGRAM_BOT_TOKEN.trim()+'/sendMessage',{
+                  method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),
+                  headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+                });
+                sent=await response.json();
+                if(!response.ok||!sent?.ok||!sent.result?.message_id){
+                  console.error('[TELEGRAM] HTTP',response.status,Number(sent?.error_code)||0);
+                  throw Error('Telegram failed');
+                }
+              }catch(e){
+                console.error('[TELEGRAM] Failure type:',e.name);
+                throw Error('Telegram failed');
+              }
+              const at=Date.now();
+              const id=sent.result.message_id;
+              batch.ids.push(id);
+              S.lastTelegramMessageId=id;
+              S.lastTelegramMessageIds=batch.ids;
+              if(d)batch.shown.push(d.a);
+              if(signal){
+                cool.set(d.a,at+10800000);
+                perf.set(d.a+':'+slot,{address:d.a,symbol:d.symbol,tier:d.t,entryPrice:d.price,entryTime:at,v4:true,
+                  votes:d.votes||[],checkpoints:period.map(minutes=>({minutes,completed:false,change:null}))});
+                if(batch.ids.length===1)enter(d.a+':'+slot,d,at);
+              }
+              if(text.includes('📊 DAILY')) S.report4=batch.day;
+              batch.items.shift();
+              S.lastShown=batch.shown;
+              S.lastScan={...batch.summary,displayed:batch.shown.length,
+                marketOnly:batch.summary.marketOnly.filter(p=>batch.shown.includes(p.address)),
+                selected:batch.shown.length-batch.summary.marketOnly.filter(p=>batch.shown.includes(p.address)).length};
+              if(batch.items.length)S.pendingTelegram=batch;
+              else {delete S.pendingTelegram; S.sentSlot=slot}
+              save();
+              console.log('[TELEGRAM] SUCCESS',id,d?.symbol||'status',
+                'copy confirmed',Boolean(d&&sent.result.reply_markup?.inline_keyboard?.[0]?.[0]?.copy_text?.text===d.a));
+              if(batch.items.length)await new Promise(resolve=>setTimeout(resolve,1300));
+            }
+          }
+
           async function main() {
 
             console.log(
@@ -1386,6 +1439,11 @@ jobs:
             save();
 
             // ======================================
+            if(S.pendingTelegram?.slot===slot){
+              await deliver(S.pendingTelegram);
+              return;
+            }
+            delete S.pendingTelegram;
             // DUPLICATE PROTECTION
             // ======================================
 
@@ -1713,7 +1771,7 @@ jobs:
              'CA: '+p.a,
              'https://dexscreener.com/solana/'+p.a
             ].join('\n'))
-            if(cards.length)sections.push(cards.join('\n\n'+line+'\n\n'))
+            const header=sections.shift();
             if(cards.length<2)sections.push('⚠️ Not enough distinct Solana tokens with current prices and liquidity.')
             console.log('[DISPLAYED]',cards.length,'[MARKET ONLY]',extras.length)
             sections.push(line);
@@ -1739,7 +1797,7 @@ jobs:
                 '👀 Watchlist: ' +
                   count(1),
 
-                '🎯 Selected: ' +
+                '🎯 Signals and watchlist: ' +
                   picks.length
 
               ].join('\n')
@@ -1764,140 +1822,17 @@ jobs:
             );
 
             if(daily)sections.push(['📊 DAILY • '+new Date(today-day).toISOString().slice(0,10)+' UTC',...stats(yesterday)].join('\n'));
-            if(sections.join("\n\n").length>4050 && daily)sections.pop();
-            const text = sections.join(
-              '\n\n'
-            );
-
-            if (
-
-              Math.floor(
-                Date.now() / 900000
-              ) !== slot
-
-            ) {
-              throw Error('Expired scan');
-            }
-
-            console.log(
-              '[TELEGRAM] Sending report...'
-            );
-
-            let sent;
-          try {
-            const response = await fetch(
-              'https://api.telegram.org/bot' + E.TELEGRAM_BOT_TOKEN.trim() + '/sendMessage',
-              {
-                method: 'POST',
-                redirect: 'error',
-                signal: AbortSignal.timeout(30000),
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  chat_id: E.TELEGRAM_CHAT_ID.trim(),
-                  text,
-                  disable_web_page_preview: true
-                })
-              }
-            );
-            sent = await response.json();
-            if (!response.ok || !sent?.ok || !sent.result?.message_id) {
-              console.error('[TELEGRAM] HTTP', response.status,
-                'API error code:', Number(sent?.error_code) || 'unknown');
-              throw Error('Telegram failed');
-            }
-          } catch (e) {
-            console.error('[TELEGRAM] Failure type:', e.name);
-            throw Error('Telegram failed');
-          }
-
-          // ======================================
-            // SAVE SIGNALS
-            // ======================================
-
-            S.sentSlot = slot;
-            if(daily&&text.includes('📊 DAILY'))S.report4=today;
-
-            S.lastTelegramMessageId =
-              sent.result.message_id;
-
-            S.lastShown=[...picks,...extras].map(p=>p.a);
-            S.lastScan = {
-              displayed:cards.length,marketOnly:extras.map(p=>({symbol:p.symbol,address:p.a,reason:p.why})),
-
-              tokens: ids.length,
-
-              candidates: jobs.length,
-
-              premium: count(3),
-
-              potential: count(2),
-
-              watchlist: count(1),
-
-              selected: picks.length,
-
-              rpcSuccess,
-
-              rpcFailures,
-
-              rugSuccess,
-
-              ai120Success,
-
-              ai20Success,
-
-              errors: [...issues]
-            };
-
-            for (const d of picks) {
-
-              cool.set(
-
-                d.a,
-
-                Date.now() + 10800000
-              );
-
-              perf.set(
-
-                d.a + ':' + slot,
-
-                {
-
-                  address: d.a,
-
-                  symbol: d.symbol,
-
-                  tier: d.t,
-
-                  entryPrice: d.price,
-
-                  entryTime: Date.now(), v4:true, votes:d.votes||[],
-
-                  checkpoints: period.map(
-
-                    minutes => ({
-
-                      minutes,
-
-                      completed: false,
-
-                      change: null
-                    })
-                  )
-                }
-              );
-            }
-
-            if(picks.length)enter(picks[0].a+':'+slot,picks[0],Date.now());
-            save();
-
-            console.log(
-
-              '[TELEGRAM] SUCCESS',
-
-              sent.result.message_id
-            );
+            const tokens=[...picks,...extras];
+            const items=(cards.length?cards:['']).map((card,i)=>{
+              const d=tokens[i],final=i===(cards.length||1)-1;
+              const caption=header+(d?' · '+(i+1)+'/'+cards.length:'');
+              const text=[caption,card,...(final?sections:['⚠️ Automated screening only. Memecoins can lose their entire value.'])].filter(Boolean).join('\n\n');
+              return {text,d,signal:i<picks.length};
+            });
+            const summary={marketOnly:extras.map(p=>({symbol:p.symbol,address:p.a,reason:p.why})),
+              tokens:ids.length,candidates:jobs.length,premium:count(3),potential:count(2),watchlist:count(1),
+              rpcSuccess,rpcFailures,rugSuccess,ai120Success,ai20Success,errors:[...issues]};
+            await deliver({slot,day:today,items,summary,ids:[],shown:[]});
 
             console.log(
               '[RPC] Successful:',
