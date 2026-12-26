@@ -1,4 +1,4 @@
-name: SOLVEX AI V3.2 - DUAL GROQ
+name: SOLVEX AI V4.0 - DUAL GROQ
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   scanner:
-    name: SOLVEX AI V3.2
+    name: SOLVEX AI V4.0
     runs-on: ubuntu-latest
     timeout-minutes: 12
 
@@ -35,10 +35,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Create SOLVEX AI V3.2
+      - name: Create SOLVEX AI V4.0
         shell: bash
         run: |
-          cat > .solvex-v32.cjs <<'SOLVEX'
+          cat > .solvex-v40.cjs <<'SOLVEX'
 
           const fs = require('node:fs');
 
@@ -53,7 +53,7 @@ jobs:
             : {};
 
           // ==========================================
-          // SOLVEX AI V3.2 SETTINGS
+          // SOLVEX AI V4.0 SETTINGS
           // ==========================================
 
           const minute = 60000;
@@ -1057,14 +1057,8 @@ jobs:
 
               '🤖 AI ANALYSIS',
 
-              'Model: ' +
-
-                (
-                  d.ai
-                    ? d.ai.model
-                    : 'Unavailable'
-                ),
-
+              ...(d.votes||[]).map(v=>v.model+' '+v.score+'/10 '+v.risk+' '+v.verdict),
+              d.votes?.length===2?'Dual review':'Watch only • incomplete AI review',
               'AI Score: ' +
 
                 (
@@ -1124,6 +1118,76 @@ jobs:
           // MAIN PROCESS
           // ==========================================
 
+
+          const day = 86400000;
+          const wallet = S.paper4 ||= {cash:40, closed:0, wins:0, fees:0, slip:0};
+          const cost = 0.005; // each of fees and slippage, per side
+          function fill(amount) {
+            const fee=amount*cost, slip=amount*cost;
+            wallet.fees+=fee;
+            wallet.slip+=slip;
+            return amount-fee-slip;
+          }
+          function enter(id,d,time) {
+            if(wallet.open || wallet.cash<=0 || d.t<2 || d.votes?.length!==2 ||
+               !d.votes.every(v=>v.verdict==='INTERESTING')) return;
+            const stake=Math.min(5,wallet.cash);
+            wallet.cash-=stake;
+            wallet.open={id,stake,net:fill(stake),time,price:d.price,address:d.a};
+          }
+          function observe(all) {
+            const at=Date.now();
+            for(const [id,p] of perf) {
+              const age=(at-p.entryTime)/minute;
+              const price=Number(all.get(p.address)?.priceUsd);
+              const ok=Number.isFinite(price)&&price>0&&p.entryPrice>0;
+              if(ok && age>=0 && age<=60){
+                const delta=100*(price/p.entryPrice-1);
+                p.peak=Math.max(p.peak??0,delta);
+                p.trough=Math.min(p.trough??0,delta);
+                p.samples=(p.samples||0)+1;
+              }
+              for(const c of p.checkpoints){
+                if(c.completed||age<c.minutes)continue;
+                if(age>c.minutes+7)Object.assign(c,{completed:true,missed:true});
+                else if(ok)Object.assign(c,{completed:true,observedAt:at,price,change:100*(price/p.entryPrice-1)});
+              }
+            }
+            const o=wallet.open;
+            if(o && at-o.time>=60*minute){
+              const price=Number(all.get(o.address)?.priceUsd);
+              if(!(Number.isFinite(price)&&price>0))return; // do not invent an exit
+              const proceeds=fill(o.net*price/o.price);
+              wallet.cash+=proceeds;
+              wallet.closed++;
+              if(proceeds>o.stake)wallet.wins++;
+              wallet.last={...o,exit:price,at,pnl:proceeds-o.stake};
+              const p=perf.get(o.id);
+              if(p)p.trade=wallet.last;
+              delete wallet.open;
+            }
+          }
+          function stats(rows) {
+            const lines=['Signals: '+rows.length];
+            const change=(p,m)=>p.checkpoints.find(c=>c.minutes===m)?.change;
+            function line(label,group,m){
+              const a=group.map(p=>change(p,m)).filter(Number.isFinite);
+              const n=a.length, wins=a.filter(x=>x>0).length;
+              return label+' | '+wins+'/'+n+' up ('+(n?pct(100*wins/n):'N/A')+'), mean '+
+                (n?pct(a.reduce((u,v)=>u+v,0)/n):'N/A')+', missing '+(group.length-n);
+            }
+            for(const m of period)lines.push(line(m+'m',rows,m));
+            for(const model of models)lines.push(line(model.split('-').pop()+' positive calls 60m',
+              rows.filter(p=>p.votes?.length===2&&p.votes.some(v=>v.model===model&&v.verdict==='INTERESTING')),60));
+            const seen=rows.filter(p=>p.samples);
+            if(seen.length)lines.push('Observed first-hour extremes: '+pct(Math.max(...seen.map(p=>p.peak)))+' / '+pct(Math.min(...seen.map(p=>p.trough))));
+            lines.push('Paper €40 • cumulative • cash €'+wallet.cash.toFixed(2)+' • closed '+wallet.closed+
+              ' • wins '+wallet.wins+' • realized €'+(wallet.cash+(wallet.open?.stake||0)-40).toFixed(2),
+              'Fees €'+wallet.fees.toFixed(2)+' • slippage €'+wallet.slip.toFixed(2)+
+              (wallet.open?' • open stake €'+wallet.open.stake.toFixed(2):' • no open stake'),
+              'Sampled USD quotes, up to 7m late. Missing quotes excluded. Paper costs 1% per side, FX held constant.');
+            return lines;
+          }
           async function main() {
 
             console.log(
@@ -1131,7 +1195,7 @@ jobs:
             );
 
             console.log(
-              'SOLVEX AI V3.2 | DUAL GROQ'
+              'SOLVEX AI V4.0 | DUAL GROQ'
             );
 
             console.log(
@@ -1260,7 +1324,7 @@ jobs:
 
               if (
                 now - p.entryTime >
-                86400000
+                30 * day
               ) {
                 perf.delete(id);
               }
@@ -1281,7 +1345,8 @@ jobs:
                     ...ids,
 
                     ...[...perf.values()]
-                      .map(p => p.address)
+                      .filter(p=>now-p.entryTime<=67*minute)
+                      .map(p => p.address), ...(wallet.open?[wallet.open.address]:[])
                   ]
                 )
               ]
@@ -1291,65 +1356,13 @@ jobs:
             // PERFORMANCE TRACKING
             // ======================================
 
-            for (const p of perf.values()) {
-
-              const price = Number(
-                all.get(p.address)?.priceUsd
-              );
-
-              for (const c of p.checkpoints) {
-
-                const delay =
-
-                  now -
-                  p.entryTime -
-                  c.minutes * minute;
-
-                if (
-                  c.completed ||
-                  delay < 0
-                ) {
-                  continue;
-                }
-
-                if (delay > 7 * minute) {
-
-                  c.completed = true;
-                  c.missed = true;
-
-                  continue;
-                }
-
-                if (price > 0) {
-
-                  Object.assign(c, {
-
-                    completed: true,
-
-                    observedAt: now,
-
-                    price,
-
-                    change:
-                      100 * (
-                        price / p.entryPrice - 1
-                      )
-                  });
-
-                  console.log(
-
-                    '[PERFORMANCE]',
-
-                    p.symbol,
-
-                    c.minutes + 'm',
-
-                    pct(c.change)
-                  );
-                }
-              }
-            }
-
+            observe(all);
+            const today=Math.floor(now/day)*day;
+            const rows=[...perf.values()].filter(p=>p.v4);
+            const yesterday=rows.filter(p=>p.entryTime>=today-day&&p.entryTime<today);
+            const daily=now>=today+70*minute && S.report4!==today && yesterday.length>0;
+            if(E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY,
+              '## V4 • last 30 days, mature signals only\n\n'+stats(rows.filter(p=>now-p.entryTime>67*minute)).join('  \n')+'\n\n');
             const jobs = candidates(
 
               new Map(
@@ -1399,7 +1412,7 @@ jobs:
 
             const checked = [];
 
-            const queue = [...models];
+            const queue = [...models]; // both review the first eligible candidate
 
             let rpcSuccess = 0;
 
@@ -1516,8 +1529,7 @@ jobs:
               // ==================================
 
               while (
-                queue.length &&
-                !d.ai
+                queue.length
               ) {
 
                 const model = queue.shift();
@@ -1528,7 +1540,7 @@ jobs:
                   d.symbol
                 );
 
-                d.ai = await attempt(
+                const vote = await attempt(
 
                   model,
 
@@ -1556,29 +1568,18 @@ jobs:
                   })
                 );
 
-                if (d.ai) {
-
-                  if (model === models[0]) {
-                    ai120Success++;
-                  } else {
-                    ai20Success++;
-                  }
-
-                  console.log(
-
-                    '[AI RESULT]',
-
-                    d.symbol,
-
-                    d.ai.score + '/10',
-
-                    d.ai.risk,
-
-                    d.ai.verdict
-                  );
+                if(vote){
+                  (d.votes ||= []).push(vote);
+                  if(model===models[0])ai120Success++;else ai20Success++;
                 }
               }
-
+              const votes=d.votes||[];
+              if(votes.some(v=>v.risk==='high'))continue;
+              if(votes.length===2){
+                d.ai={model:'Dual Groq',score:Math.min(...votes.map(v=>v.score)),
+                  risk:votes.some(v=>v.risk==='medium')?'medium':'low',
+                  verdict:votes.every(v=>v.verdict==='INTERESTING')?'INTERESTING':'NOT INTERESTING'};
+              }
               d.t = classify(d);
 
               d.score = score(d);
@@ -1611,7 +1612,7 @@ jobs:
               .sort(
                 (x, y) =>
 
-                  y.t - x.t ||
+                  y.t - x.t || (y.votes?.length||0)-(x.votes?.length||0) ||
 
                   y.score - x.score ||
 
@@ -1654,7 +1655,7 @@ jobs:
 
             const sections = [
 
-              '🚀 SOLVEX AI V3.2 | SOLANA PULSE',
+              '🚀 SOLVEX AI V4.0 | SOLANA PULSE',
 
               line
             ];
@@ -1749,6 +1750,7 @@ jobs:
               '⚠️ Automated screening only. Scores are not profit probabilities. Memecoins can lose their entire value.'
             );
 
+            if(daily)sections.push(['📊 DAILY • '+new Date(today-day).toISOString().slice(0,10)+' UTC',...stats(yesterday)].join('\n'));
             const text = sections.join(
               '\n\n'
             );
@@ -1784,7 +1786,7 @@ jobs:
               }
             );
             sent = await response.json();
-            if (!response.ok || !sent?.ok) {
+            if (!response.ok || !sent?.ok || !sent.result?.message_id) {
               console.error('[TELEGRAM] HTTP', response.status,
                 'API error code:', Number(sent?.error_code) || 'unknown');
               throw Error('Telegram failed');
@@ -1799,6 +1801,7 @@ jobs:
             // ======================================
 
             S.sentSlot = slot;
+            if(daily)S.report4=today;
 
             S.lastTelegramMessageId =
               sent.result.message_id;
@@ -1853,7 +1856,7 @@ jobs:
 
                   entryPrice: d.price,
 
-                  entryTime: Date.now(),
+                  entryTime: Date.now(), v4:true, votes:d.votes||[],
 
                   checkpoints: period.map(
 
@@ -1870,6 +1873,7 @@ jobs:
               );
             }
 
+            if(picks.length)enter(picks[0].a+':'+slot,picks[0],Date.now());
             save();
 
             console.log(
@@ -1922,9 +1926,9 @@ jobs:
 
           SOLVEX
 
-          node --check .solvex-v32.cjs
+          node --check .solvex-v40.cjs
 
-      - name: Run SOLVEX AI V3.2
+      - name: Run SOLVEX AI V4.0
 
         id: scan
         timeout-minutes: 9
@@ -1946,11 +1950,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "Starting SOLVEX AI V3.2..."
+          echo "Starting SOLVEX AI V4.0..."
 
-          node .solvex-v32.cjs
+          node .solvex-v40.cjs
 
-      - name: Save SOLVEX V3.2 state
+      - name: Save SOLVEX V4.0 state
 
         if: ${{ always() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure') }}
 
@@ -1983,7 +1987,7 @@ jobs:
 
           fi
 
-          git commit -m "Update SOLVEX V3.2 state [skip ci]"
+          git commit -m "Update SOLVEX V4.0 state [skip ci]"
 
           for attempt in 1 2 3; do
 
@@ -2014,14 +2018,14 @@ jobs:
 
           exit 1
 
-      - name: SOLVEX V3.2 Dashboard
+      - name: SOLVEX V4.0 Dashboard
 
         if: always()
 
         shell: bash
 
         run: |
-          echo "## SOLVEX AI V3.2 - DUAL GROQ" >> "$GITHUB_STEP_SUMMARY"
+          echo "## SOLVEX AI V4.0 - DUAL GROQ" >> "$GITHUB_STEP_SUMMARY"
 
           if [ -f scanner-state.json ]; then
 
