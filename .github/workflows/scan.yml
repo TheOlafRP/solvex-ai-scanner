@@ -1,4 +1,4 @@
-name: SOLVEX AI V3.1 - SOLANA PULSE
+name: SOLVEX AI V3.2 - DUAL GROQ
 
 on:
   schedule:
@@ -6,8 +6,8 @@ on:
 
   workflow_dispatch:
     inputs:
-      test_grok:
-        description: "Test Grok API only"
+      test_ai:
+        description: "Test both Groq AI models only"
         required: false
         type: boolean
         default: false
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   scanner:
-    name: SOLVEX AI V3.1
+    name: SOLVEX AI V3.2
     runs-on: ubuntu-latest
     timeout-minutes: 12
 
@@ -38,331 +38,164 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Create SOLVEX AI V3.1
+      - name: Create SOLVEX AI V3.2
         shell: bash
         run: |
-          cat > .solvex-v31.cjs <<'SOLVEX'
+          cat > .solvex-v32.cjs <<'SOLVEX'
 
-          const fs = require("node:fs");
+          const fs = require('node:fs');
+
           const E = process.env;
 
-          // ==========================================
-          // SOLVEX AI V3.1 CONFIGURATION
-          // ==========================================
+          const file = 'scanner-state.json';
 
-          const C = {
-            WINDOW: 15 * 60000,
-            COOLDOWN: 3 * 3600000,
-
-            MAX_SIGNALS: 2,
-            MAX_CHECKS: 15,
-            MAX_AI: 2,
-
-            MIN_LIQUIDITY: 10000,
-            MIN_VOLUME: 300,
-            MIN_TRADES: 10,
-            MIN_BUY: 45,
-
-            MAX_CONCENTRATION: 55,
-
-            AI_LIMIT: 80,
-            AI_INTERVAL: 60000,
-
-            HISTORY_TIME: 75 * 60000,
-            HISTORY_POINTS: 30,
-
-            PERFORMANCE_TIME: 86400000,
-
-            TIMEOUT: 7000,
-            AI_TIMEOUT: 30000,
-
-            CHECKPOINTS: [5, 15, 30, 60]
-          };
-
-          const DEX = "https://api.dexscreener.com";
-
-          const RUG = "https://api.rugcheck.xyz";
-
-          const FILE = "scanner-state.json";
-
-          const S = fs.existsSync(FILE)
+          const S = fs.existsSync(file)
             ? JSON.parse(
-                fs.readFileSync(FILE, "utf8")
+                fs.readFileSync(file, 'utf8')
               )
             : {};
+
+          // ==========================================
+          // SOLVEX AI V3.2 SETTINGS
+          // ==========================================
+
+          const minute = 60000;
 
           const now = Date.now();
 
           const slot = Math.floor(
-            now / C.WINDOW
+            now / 900000
           );
 
-          const cooldown = new Map(
-            S.cooldownMap || []
-          );
+          const models = [
+            'openai/gpt-oss-120b',
+            'openai/gpt-oss-20b'
+          ];
+
+          const dex =
+            'https://api.dexscreener.com';
+
+          const rpc = [
+            ...new Set(
+              [
+                E.SOLANA_RPC_URL,
+                E.SOLANA_RPC_URL_BACKUP,
+                'https://api.mainnet.solana.com',
+                'https://solana-rpc.publicnode.com'
+              ]
+              .map(x => x?.trim())
+              .filter(x =>
+                x?.startsWith('https://')
+              )
+            )
+          ];
 
           const history = new Map(
             S.v3History || []
           );
 
-          const performance = new Map(
+          const perf = new Map(
             S.v3Performance || []
           );
 
-          const holderCache = new Map(
-            S.v3HolderCache || []
+          const cool = new Map(
+            S.cooldownMap || []
           );
 
-          const rugCache = new Map(
-            S.v3RugCache || []
-          );
+          const issues = new Set();
 
-          const aiCache = new Map(
-            S.v3AICache || []
-          );
+          const valid = a =>
+            typeof a === 'string' &&
+            /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 
-          const errors = new Set();
+          const pct = n =>
+            Number.isFinite(n)
+              ? n.toFixed(2) + '%'
+              : 'N/A';
 
-          const rpcUrls = [
-            ...new Set(
-              [
-                E.SOLANA_RPC_URL,
-                E.SOLANA_RPC_URL_BACKUP,
-                "https://api.mainnet.solana.com",
-                "https://solana-rpc.publicnode.com"
-              ]
-              .map(x => x?.trim())
-              .filter(x =>
-                x?.startsWith("https://")
-              )
-            )
+          const period = [5, 15, 30, 60];
+
+          const labels = [
+            '',
+            '👀 EARLY WATCHLIST',
+            '🚀 POTENTIAL SIGNAL',
+            '💎 PREMIUM SIGNAL'
           ];
 
           // ==========================================
-          // AI PROVIDERS
+          // GROQ USAGE MANAGEMENT
           // ==========================================
 
-          const GROK = {
-            name: "Grok",
+          S.groq32 ||= {};
 
-            key: (
-              E.XAI_API_KEY || ""
-            ).trim(),
+          for (const m of models) {
 
-            model: (
-              E.GROK_MODEL || "grok-4.7"
-            ).trim(),
+            const old =
+              m === models[0]
+                ? S.aiRequestTimestamps
+                : [];
 
-            url:
-              "https://api.grok.com/v1/responses",
-
-            field:
-              "grokRequestTimestamps"
-          };
-
-          const GROQ = {
-            name: "Groq",
-
-            key: (
-              E.GROQ_API_KEY || ""
-            ).trim(),
-
-            model: (
-              E.GROQ_MODEL ||
-              "openai/gpt-oss-120b"
-            ).trim(),
-
-            url:
-              "https://api.groq.com/openai/v1/chat/completions",
-
-            field:
-              "aiRequestTimestamps"
-          };
-
-          const providers = [GROK, GROQ];
-
-          let rpcSuccess = 0;
-          let rpcFailures = 0;
-          let rugSuccess = 0;
-          let aiChecks = 0;
-          let grokSuccess = 0;
-          let groqSuccess = 0;
-
-          // ==========================================
-          // HELPERS
-          // ==========================================
-
-          function log(...args) {
-            console.log(...args);
+            S.groq32[m] = (
+              S.groq32[m] || old || []
+            ).filter(
+              t =>
+                t > now - 86400000 &&
+                t <= now
+            );
           }
+
+          // ==========================================
+          // STATE MANAGEMENT
+          // ==========================================
 
           function save() {
 
-            S.cooldownMap = [...cooldown];
             S.v3History = [...history];
 
-            S.v3Performance =
-              [...performance];
+            S.v3Performance = [...perf];
 
-            S.v3HolderCache =
-              [...holderCache];
-
-            S.v3RugCache =
-              [...rugCache];
-
-            S.v3AICache =
-              [...aiCache];
+            S.cooldownMap = [...cool];
 
             S.updatedAt =
               new Date().toISOString();
 
             fs.writeFileSync(
-              FILE + ".tmp",
+              file + '.tmp',
               JSON.stringify(S)
             );
 
             fs.renameSync(
-              FILE + ".tmp",
-              FILE
+              file + '.tmp',
+              file
             );
           }
 
-          function valid(address) {
-            return (
-              typeof address === "string" &&
-              /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(
-                address
-              )
-            );
-          }
-
-          function money(value) {
-            return Math.round(value)
-              .toLocaleString("en-US");
-          }
-
-          function pct(value) {
-
-            if (!Number.isFinite(value)) {
-              return "N/A";
-            }
-
-            return (
-              (value > 0 ? "+" : "") +
-              value.toFixed(2) +
-              "%"
-            );
-          }
-
-          function clamp(value, min, max) {
-            return Math.max(
-              min,
-              Math.min(max, value)
-            );
-          }
-
-          function symbolOf(pair) {
-
-            return String(
-              pair?.baseToken?.symbol || ""
-            )
-              .replace(
-                /[^a-zA-Z0-9_-]/g,
-                ""
-              )
-              .slice(0, 20) || "TOKEN";
-          }
-
           // ==========================================
-          // CLEANUP
+          // API CLIENT
           // ==========================================
 
-          function cleanup() {
+          async function api(url, body, key) {
 
-            const time = Date.now();
+            const r = await fetch(url, {
 
-            for (const [a, until] of cooldown) {
-              if (until <= time) {
-                cooldown.delete(a);
-              }
-            }
+              method: body ? 'POST' : 'GET',
 
-            for (const [a, points] of history) {
-
-              const filtered = points
-                .filter(p =>
-                  time - p.time <= C.HISTORY_TIME
-                )
-                .slice(-C.HISTORY_POINTS);
-
-              if (filtered.length) {
-                history.set(a, filtered);
-              } else {
-                history.delete(a);
-              }
-            }
-
-            for (const [id, item] of performance) {
-
-              if (
-                time - item.entryTime >
-                C.PERFORMANCE_TIME
-              ) {
-                performance.delete(id);
-              }
-            }
-
-            for (const cache of [
-              holderCache,
-              rugCache,
-              aiCache
-            ]) {
-
-              for (const [a, item] of cache) {
-
-                if (
-                  time - item.time >
-                  15 * 60000
-                ) {
-                  cache.delete(a);
-                }
-              }
-            }
-
-            for (const key of [
-              "aiRequestTimestamps",
-              "grokRequestTimestamps"
-            ]) {
-
-              S[key] = (
-                Array.isArray(S[key])
-                  ? S[key]
-                  : []
-              ).filter(
-                t =>
-                  Number.isFinite(t) &&
-                  t > time - 86400000 &&
-                  t <= time
-              );
-            }
-          }
-
-          // ==========================================
-          // HTTP CLIENT
-          // ==========================================
-
-          async function api(url, body) {
-
-            const response = await fetch(url, {
-
-              method: body ? "POST" : "GET",
+              redirect: 'error',
 
               signal: AbortSignal.timeout(
-                C.TIMEOUT
+                key ? 30000 : 8000
               ),
 
               headers: {
-                "Content-Type": "application/json"
+
+                'Content-Type': 'application/json',
+
+                ...(key
+                  ? {
+                      Authorization:
+                        'Bearer ' + key
+                    }
+                  : {})
               },
 
               body: body
@@ -370,13 +203,11 @@ jobs:
                 : undefined
             });
 
-            if (!response.ok) {
-              throw Error(
-                "HTTP " + response.status
-              );
+            if (!r.ok) {
+              throw Error('HTTP ' + r.status);
             }
 
-            return response.json();
+            return r.json();
           }
 
           async function attempt(name, fn) {
@@ -385,617 +216,197 @@ jobs:
 
               return await fn();
 
-            } catch (error) {
+            } catch (e) {
 
-              errors.add(name);
-
-              log(
-                "[ERROR]",
+              console.warn(
                 name,
 
-                /^HTTP \d+$/.test(error.message)
-                  ? error.message
-                  : "Unavailable"
+                /^(HTTP \d+|local limit|bad AI data)$/.test(
+                  e.message
+                )
+                  ? e.message
+                  : 'Unavailable'
               );
+
+              issues.add(name);
 
               return null;
             }
           }
 
           // ==========================================
-          // AI ERROR DIAGNOSTICS
+          // DUAL GROQ AI ENGINE
           // ==========================================
 
-          function errorReason(status, text) {
+          async function ask(model, d) {
+
+            const log = S.groq32[model];
 
             if (
-              /credit|billing|balance|spending|payment|insufficient funds/i
-                .test(text)
+              log.length >= 96 ||
+
+              now - (log.at(-1) || 0) <
+              minute
             ) {
-              return "Billing or insufficient credits";
+              throw Error('local limit');
             }
 
-            if (
-              status === 401 ||
-              /invalid api key|authentication/i
-                .test(text)
-            ) {
-              return "Invalid API key or authentication";
-            }
+            log.push(Date.now());
 
-            if (
-              status === 403 ||
-              /permission|access denied/i
-                .test(text)
-            ) {
-              return "Account permissions";
-            }
+            save();
 
-            if (status === 429) {
-              return "Rate limit exceeded";
-            }
+            const prompt = [
 
-            if (
-              /model/i.test(text)
-            ) {
-              return "Model unavailable or model access";
-            }
+              'Rate token activity and manipulation risk.',
+              'Use only the supplied numerical data.',
+              'Do not predict guaranteed profits.',
+              'Evaluate liquidity, trading activity,',
+              'holder concentration and volatility.',
+              'Return only valid JSON.',
+              '{"score":5,"risk":"medium","verdict":"NOT INTERESTING"}',
+              'Score must be from 0 to 10.',
+              'Risk must be low, medium or high.',
+              'Verdict must be INTERESTING or NOT INTERESTING.',
 
-            if (
-              /input|messages|schema|parameter|field|invalid json/i
-                .test(text)
-            ) {
-              return "Invalid request format";
-            }
+              JSON.stringify(d)
 
-            if (status >= 500) {
-              return "AI provider server error";
-            }
+            ].join('\n');
 
-            return "Unknown provider error";
-          }
+            const r = await api(
 
-          function safeAIError(error) {
+              'https://api.groq.com/openai/v1/chat/completions',
 
-            const message = String(
-              error?.message || ""
-            );
-
-            if (
-              /^(HTTP \d+ \/ |API error \/ |Invalid AI result|Empty AI response|Invalid AI JSON)/.test(
-                message
-              )
-            ) {
-              return message.slice(0, 160);
-            }
-
-            if (
-              error?.name === "TimeoutError" ||
-              error?.name === "AbortError"
-            ) {
-              return "Request timeout";
-            }
-
-            return "Connection or response error";
-          }
-
-          // ==========================================
-          // GROK AND GROQ REQUEST ENGINE
-          // ==========================================
-
-          async function ask(provider, prompt) {
-
-            const messages = [
               {
-                role: "user",
-                content: prompt
-              }
-            ];
 
-            const body =
-              provider.name === "Grok"
+                model,
 
-                ? {
-                    model: provider.model,
-                    input: messages,
-                    store: false
+                messages: [
+                  {
+                    role: 'user',
+                    content: prompt
                   }
+                ],
 
-                : {
-                    model: provider.model,
-                    messages
-                  };
-
-            const response = await fetch(
-              provider.url,
-
-              {
-                method: "POST",
-
-                redirect: "error",
-
-                signal: AbortSignal.timeout(
-                  C.AI_TIMEOUT
-                ),
-
-                headers: {
-                  "Content-Type": "application/json",
-
-                  Authorization:
-                    "Bearer " + provider.key
+                response_format: {
+                  type: 'json_object'
                 },
 
-                body: JSON.stringify(body)
-              }
+                reasoning_effort: 'low',
+
+                max_completion_tokens: 800
+              },
+
+              E.GROQ_API_KEY.trim()
             );
 
-            const raw = await response.text();
-
-            if (!response.ok) {
-
-              throw Error(
-
-                "HTTP " +
-                response.status +
-                " / " +
-
-                errorReason(
-                  response.status,
-                  raw
-                )
-              );
-            }
-
-            const result = JSON.parse(raw);
-
-            if (result.error) {
-
-              throw Error(
-
-                "API error / " +
-
-                errorReason(
-                  0,
-                  JSON.stringify(result.error)
-                )
-              );
-            }
-
-            let content =
-              result.choices?.[0]
-                ?.message?.content ||
-
-              result.output_text;
-
-            if (!content) {
-
-              content = (
-                result.output || []
-              )
-                .flatMap(
-                  item => item.content || []
-                )
-                .filter(
-                  part =>
-                    part.type === "output_text"
-                )
-                .map(part => part.text)
-                .join("");
-            }
-
-            if (
-              typeof content !== "string" ||
-              !content.trim()
-            ) {
-              throw Error(
-                "Empty AI response"
-              );
-            }
-
-            const match = content.match(
-              /\{[\s\S]*\}/
+            const v = JSON.parse(
+              r.choices[0].message.content
             );
-
-            if (!match) {
-              throw Error(
-                "Invalid AI JSON"
-              );
-            }
-
-            let value;
-
-            try {
-
-              value = JSON.parse(match[0]);
-
-            } catch {
-
-              throw Error(
-                "Invalid AI JSON"
-              );
-            }
 
             const risk = String(
-              value.risk || ""
+              v.risk
             ).trim().toLowerCase();
 
             const verdict = String(
-              value.verdict || ""
+              v.verdict
             ).trim().toUpperCase();
 
             if (
 
-              !Number.isFinite(value.score) ||
+              !Number.isFinite(v.score) ||
 
-              value.score < 0 ||
+              v.score < 0 ||
 
-              value.score > 10 ||
+              v.score > 10 ||
 
               ![
-                "low",
-                "medium",
-                "high"
+                'low',
+                'medium',
+                'high'
               ].includes(risk) ||
 
               ![
-                "INTERESTING",
-                "NOT INTERESTING"
+                'INTERESTING',
+                'NOT INTERESTING'
               ].includes(verdict)
 
             ) {
-              throw Error(
-                "Invalid AI result"
-              );
+              throw Error('bad AI data');
             }
 
+            console.log(
+              '[GROQ] SUCCESS',
+              model
+            );
+
             return {
-              provider: provider.name,
-              score: value.score,
+              model,
+              score: v.score,
               risk,
               verdict
             };
           }
 
           // ==========================================
-          // GROK MANUAL TEST
+          // HELIUS RPC AND BACKUP SERVERS
           // ==========================================
 
-          async function testGrok() {
+          async function holders(a) {
 
-            log("================================");
-            log("SOLVEX GROK API TEST");
-            log("================================");
-
-            if (!GROK.key) {
-              throw Error("Missing XAI_API_KEY");
-            }
-
-            if (
-              S[GROK.field].length >= C.AI_LIMIT
-            ) {
-              throw Error("Grok daily limit reached");
-            }
-
-            if (
-              Date.now() -
-                (S[GROK.field].at(-1) || 0)
-              < C.AI_INTERVAL
-            ) {
-              throw Error("Grok local cooldown");
-            }
-
-            log("[GROK] API key configured.");
-            log("[GROK] Sending test request.");
-
-            S[GROK.field].push(Date.now());
-
-            save();
-
-            const prompt = [
-
-              "This is an API connectivity test.",
-
-              "Return only this valid JSON object:",
-
-              '{"score":5,"risk":"medium","verdict":"NOT INTERESTING"}'
-
-            ].join("\n");
-
-            try {
-
-              const result = await ask(
-                GROK,
-                prompt
-              );
-
-              log("[GROK] SUCCESS");
-
-              log(
-                "[GROK] Valid JSON received."
-              );
-
-              log(
-                "[GROK] Score:",
-                result.score
-              );
-
-              S.lastGrokTest = {
-                success: true,
-                time: Date.now()
-              };
-
-              save();
-
-            } catch (error) {
-
-              const reason =
-                safeAIError(error);
-
-              log("[GROK] FAILED", reason);
-
-              S.lastGrokTest = {
-                success: false,
-                reason,
-                time: Date.now()
-              };
-
-              save();
-
-              throw Error("Grok test failed");
-            }
-          }
-
-          // ==========================================
-          // AUTOMATIC AI ANALYSIS
-          // ==========================================
-
-          async function analyze(d) {
-
-            const cached =
-              aiCache.get(d.address);
-
-            if (
-              cached &&
-              Date.now() - cached.time <
-              10 * 60000
-            ) {
-              return cached.value;
-            }
-
-            if (aiChecks >= C.MAX_AI) {
-              return null;
-            }
-
-            const ordered = [...providers].sort(
-              (a, b) =>
-
-                S[a.field].length -
-                S[b.field].length
-            );
-
-            const prompt = [
-
-              "Analyze the following Solana token market data.",
-              "Evaluate liquidity, manipulation risk,",
-              "market activity and holder concentration.",
-              "Do not guarantee profits.",
-              "Use only the supplied numerical data.",
-              "Return only valid JSON.",
-              '{"score":5,"risk":"medium","verdict":"NOT INTERESTING"}',
-              "Score must be from 0 to 10.",
-              "Risk must be low, medium or high.",
-              "Verdict must be INTERESTING or NOT INTERESTING.",
-
-              JSON.stringify({
-
-                liquidity: d.l,
-                volume5m: d.v,
-                trades5m: d.n,
-                buyPressure: d.b,
-                priceChange5m: d.m,
-                priceChange1h: d.h,
-                top10Accounts: d.top,
-                rugFlags: d.flags,
-                momentum: d.momentum
-
-              })
-
-            ].join("\n");
-
-            for (const p of ordered) {
-
-              if (!p.key) {
-                continue;
-              }
-
-              if (aiChecks >= C.MAX_AI) {
-                break;
-              }
-
-              const list = S[p.field];
-
-              if (
-                list.length >= C.AI_LIMIT
-              ) {
-                log(
-                  "[AI]",
-                  p.name,
-                  "Daily limit reached"
-                );
-
-                continue;
-              }
-
-              if (
-                Date.now() -
-                  (list.at(-1) || 0)
-                < C.AI_INTERVAL
-              ) {
-                continue;
-              }
-
-              aiChecks++;
-
-              list.push(Date.now());
-
-              save();
-
-              log(
-                "[AI] Trying",
-                p.name,
-                d.symbol
-              );
+            for (const url of [...rpc]) {
 
               try {
 
-                const result = await ask(
-                  p,
-                  prompt
-                );
+                async function call(method) {
 
-                if (p.name === "Grok") {
+                  const r = await api(url, {
 
-                  grokSuccess++;
+                    jsonrpc: '2.0',
+                    id: 1,
 
-                  log("[GROK] SUCCESS");
+                    method,
 
-                } else {
+                    params: [
+                      a,
+                      {
+                        commitment: 'confirmed'
+                      }
+                    ]
+                  });
 
-                  groqSuccess++;
+                  if (r.error) {
+                    throw Error();
+                  }
 
-                  log("[GROQ] SUCCESS");
+                  return r.result.value;
                 }
 
-                aiCache.set(d.address, {
-                  time: Date.now(),
-                  value: result
-                });
-
-                log(
-                  "[AI]",
-                  d.symbol,
-                  result.provider,
-                  result.score + "/10"
-                );
-
-                return result;
-
-              } catch (error) {
-
-                const reason =
-                  safeAIError(error);
-
-                log(
-                  "[AI ERROR]",
-                  p.name,
-                  reason
-                );
-
-                S.lastAIError = {
-                  provider: p.name,
-                  reason,
-                  time: Date.now()
-                };
-
-                log(
-                  "[AI] Trying fallback provider."
-                );
-              }
-            }
-
-            return null;
-          }
-
-          // ==========================================
-          // RPC AND HELIUS
-          // ==========================================
-
-          async function holders(address) {
-
-            const cached =
-              holderCache.get(address);
-
-            if (
-              cached &&
-              Date.now() - cached.time <
-              5 * 60000
-            ) {
-              return cached.value;
-            }
-
-            for (const url of [...rpcUrls]) {
-
-              let method = "connect";
-
-              async function call(m) {
-
-                method = m;
-
-                const r = await api(url, {
-
-                  jsonrpc: "2.0",
-                  id: 1,
-                  method: m,
-
-                  params: [
-                    address,
-                    {
-                      commitment: "confirmed"
-                    }
-                  ]
-                });
-
-                if (r?.error) {
-
-                  throw Error(
-                    "RPC " +
-                    Number(r.error.code)
-                  );
-                }
-
-                if (r?.result?.value == null) {
-                  throw Error("Invalid RPC data");
-                }
-
-                return r.result.value;
-              }
-
-              try {
-
-                const accounts = await call(
-                  "getTokenLargestAccounts"
+                const list = await call(
+                  'getTokenLargestAccounts'
                 );
 
                 const supply = await call(
-                  "getTokenSupply"
+                  'getTokenSupply'
                 );
 
-                if (
-                  !Array.isArray(accounts) ||
-                  !accounts.length
-                ) {
-                  throw Error("Invalid accounts");
-                }
-
-                function amount(item) {
+                const amount = x => {
 
                   if (
-                    typeof item?.amount !== "string" ||
-                    !/^\d+$/.test(item.amount)
+                    typeof x.amount !== 'string' ||
+                    !/^\d+$/.test(x.amount)
                   ) {
-                    throw Error("Invalid supply");
+                    throw Error();
                   }
 
-                  return BigInt(item.amount);
-                }
+                  return BigInt(x.amount);
+                };
 
                 const total = amount(supply);
 
-                const top = accounts
+                const top = list
                   .slice(0, 10)
                   .reduce(
-                    (sum, item) =>
-                      sum + amount(item),
+                    (s, x) => s + amount(x),
                     0n
                   );
 
@@ -1003,128 +414,40 @@ jobs:
                   top <= 0n ||
                   top > total
                 ) {
-                  throw Error("Invalid concentration");
+                  throw Error();
                 }
 
-                const value =
+                rpc.splice(
+                  rpc.indexOf(url),
+                  1
+                );
+
+                rpc.unshift(url);
+
+                const result =
                   Number(
                     top * 10000n / total
                   ) / 100;
 
-                rpcUrls.splice(
-                  rpcUrls.indexOf(url),
-                  1
+                console.log(
+                  '[RPC] SUCCESS',
+                  'Top 10 accounts:',
+                  result + '%'
                 );
 
-                rpcUrls.unshift(url);
+                return result;
 
-                holderCache.set(address, {
-                  time: Date.now(),
-                  value
-                });
+              } catch {
 
-                log(
-                  "[RPC] SUCCESS",
-                  "Top 10 accounts:",
-                  value + "%"
-                );
-
-                return value;
-
-              } catch (error) {
-
-                log(
-                  "[RPC]",
-                  method,
-
-                  /^(HTTP|RPC) -?\d+$/.test(
-                    error.message
-                  )
-                    ? error.message
-                    : "Unavailable"
+                console.warn(
+                  '[RPC] Provider failed. Trying backup.'
                 );
               }
             }
 
-            errors.add("RPC");
+            issues.add('RPC');
 
             return null;
-          }
-
-          // ==========================================
-          // RUGCHECK
-          // ==========================================
-
-          async function rugCheck(address) {
-
-            const cached =
-              rugCache.get(address);
-
-            if (
-              cached &&
-              Date.now() - cached.time <
-              5 * 60000
-            ) {
-              return cached.value;
-            }
-
-            const result = await attempt(
-
-              "RugCheck",
-
-              () => api(
-                RUG +
-                "/v1/tokens/" +
-                address +
-                "/report/summary"
-              )
-            );
-
-            if (
-              !Array.isArray(result?.risks) ||
-              result.rugged === true
-            ) {
-              return null;
-            }
-
-            const dangerous = result.risks.some(
-              risk => {
-
-                const level = String(
-                  risk?.level || ""
-                ).toLowerCase();
-
-                const name = String(
-                  risk?.name || ""
-                ).toLowerCase();
-
-                return (
-
-                  ![
-                    "low",
-                    "info",
-                    "warn",
-                    "warning"
-                  ].includes(level) ||
-
-                  /mint authority|freeze authority|unlocked|honeypot|blacklist|lp not locked|can remove liquidity/.test(
-                    name
-                  )
-                );
-              }
-            );
-
-            const value = {
-              safe: !dangerous,
-              flags: result.risks.length
-            };
-
-            rugCache.set(address, {
-              time: Date.now(),
-              value
-            });
-
-            return value;
           }
 
           // ==========================================
@@ -1133,113 +456,87 @@ jobs:
 
           async function discover() {
 
-            const sources = await Promise.all(
+            const ids = new Set();
 
-              [
-                "token-profiles/latest/v1",
-                "token-boosts/latest/v1",
-                "token-boosts/top/v1"
-              ].map(path =>
+            const sources = [
 
-                attempt(
-                  "DexScreener",
-                  () => api(DEX + "/" + path)
+              'token-profiles/latest/v1',
+
+              'token-boosts/latest/v1',
+
+              'token-boosts/top/v1',
+
+              'latest/dex/search?q=SOL',
+
+              'latest/dex/search?q=pump',
+
+              'latest/dex/search?q=USDC'
+            ];
+
+            for (const path of sources) {
+
+              const r = await attempt(
+
+                'DEX',
+
+                () => api(
+                  dex + '/' + path
                 )
-              )
-            );
+              );
 
-            const addresses = new Set();
+              const rows = Array.isArray(r)
+                ? r
+                : Array.isArray(r?.pairs)
+                  ? r.pairs
+                  : [];
 
-            for (const source of sources) {
+              for (const p of rows) {
 
-              if (!Array.isArray(source)) {
-                continue;
-              }
-
-              for (const item of source) {
+                const a =
+                  p?.tokenAddress ||
+                  p?.baseToken?.address;
 
                 if (
-                  item?.chainId === "solana" &&
-                  valid(item.tokenAddress)
-                ) {
-                  addresses.add(
-                    item.tokenAddress
-                  );
-                }
-              }
-            }
 
-            const results = await Promise.all(
+                  p?.chainId === 'solana' &&
 
-              ["SOL", "pump", "USDC"].map(q =>
-
-                attempt(
-                  "DEX Search",
-
-                  () => api(
-                    DEX +
-                    "/latest/dex/search?q=" +
-                    encodeURIComponent(q)
-                  )
-                )
-              )
-            );
-
-            for (const result of results) {
-
-              if (!Array.isArray(result?.pairs)) {
-                continue;
-              }
-
-              for (const pair of result.pairs) {
-
-                const address =
-                  pair?.baseToken?.address;
-
-                const symbol =
-                  symbolOf(pair).toUpperCase();
-
-                if (
-                  pair?.chainId === "solana" &&
-                  valid(address) &&
+                  valid(a) &&
 
                   ![
-                    "SOL",
-                    "WSOL",
-                    "USDC",
-                    "USDT"
-                  ].includes(symbol)
+                    'SOL',
+                    'WSOL',
+                    'USDC',
+                    'USDT'
+                  ].includes(
+                    p.baseToken?.symbol
+                  )
+
                 ) {
-                  addresses.add(address);
+                  ids.add(a);
                 }
               }
             }
 
-            for (const [address, points] of history) {
+            for (const [a, h] of history) {
 
               if (
-                valid(address) &&
-                points.length &&
-                Date.now() -
-                  points.at(-1).time <
-                30 * 60000
+                now - h.at(-1)?.time <
+                30 * minute
               ) {
-                addresses.add(address);
+                ids.add(a);
               }
             }
 
-            return [...addresses].slice(0, 150);
+            return [...ids].slice(0, 150);
           }
 
-          async function getPairs(addresses) {
+          // ==========================================
+          // DEXSCREENER PAIRS
+          // ==========================================
+
+          async function pairs(ids) {
 
             const best = new Map();
-
-            const ids = [
-              ...new Set(
-                addresses.filter(valid)
-              )
-            ];
 
             for (
               let i = 0;
@@ -1247,62 +544,56 @@ jobs:
               i += 30
             ) {
 
-              const batch = ids.slice(i, i + 30);
+              const batch = ids.slice(
+                i,
+                i + 30
+              );
 
-              const pairs = await attempt(
+              const rows = await attempt(
 
-                "DEX Pairs",
+                'DEX',
 
                 () => api(
-                  DEX +
-                  "/tokens/v1/solana/" +
-                  batch.join(",")
+                  dex +
+                  '/tokens/v1/solana/' +
+                  batch.join(',')
                 )
               );
 
-              if (!Array.isArray(pairs)) {
+              if (!Array.isArray(rows)) {
                 continue;
               }
 
-              for (const pair of pairs) {
+              for (const p of rows) {
 
-                const address =
-                  pair?.baseToken?.address;
+                const a =
+                  p?.baseToken?.address;
 
-                if (
-                  pair?.chainId !== "solana" ||
-                  !batch.includes(address)
-                ) {
-                  continue;
-                }
+                const l =
+                  Number(p?.liquidity?.usd);
 
                 const price =
-                  Number(pair.priceUsd);
-
-                const liquidity =
-                  Number(pair.liquidity?.usd);
+                  Number(p?.priceUsd);
 
                 if (
-                  !Number.isFinite(price) ||
-                  price <= 0 ||
-                  !Number.isFinite(liquidity) ||
-                  liquidity <= 0
-                ) {
-                  continue;
-                }
 
-                const previous =
-                  best.get(address);
+                  p?.chainId === 'solana' &&
 
-                if (
-                  !previous ||
+                  batch.includes(a) &&
 
-                  liquidity >
-                  Number(
-                    previous.liquidity?.usd
+                  Number.isFinite(price) &&
+
+                  price > 0 &&
+
+                  Number.isFinite(l) &&
+
+                  l > (
+                    best.get(a)?.liquidity.usd ||
+                    0
                   )
+
                 ) {
-                  best.set(address, pair);
+                  best.set(a, p);
                 }
               }
             }
@@ -1311,237 +602,182 @@ jobs:
           }
 
           // ==========================================
-          // MOMENTUM
+          // MOMENTUM AND MARKET FILTERS
           // ==========================================
 
-          function momentum(d) {
+          function candidates(best) {
 
-            const time = Date.now();
+            const jobs = [];
 
-            let points =
-              history.get(d.address) || [];
-
-            points = points.filter(
-              p =>
-                time - p.time <=
-                C.HISTORY_TIME
-            );
-
-            function compare(minutes) {
-
-              const target =
-                time - minutes * 60000;
-
-              const tolerance =
-                minutes === 5
-                  ? 3 * 60000
-                  : 6 * 60000;
-
-              const old = points
-                .filter(
-                  p =>
-                    Math.abs(
-                      p.time - target
-                    ) <= tolerance
-                )
-                .sort(
-                  (a, b) =>
-                    Math.abs(a.time - target) -
-                    Math.abs(b.time - target)
-                )[0];
-
-              if (!old) return null;
-
-              return {
-
-                volumeGrowth:
-                  old.volume > 0
-                    ? d.v / old.volume
-                    : null,
-
-                tradeGrowth:
-                  old.trades > 0
-                    ? d.n / old.trades
-                    : null,
-
-                priceGrowth:
-                  old.price > 0
-                    ? (
-                        (d.price - old.price) /
-                        old.price
-                      ) * 100
-                    : null
-              };
-            }
-
-            const m5 = compare(5);
-            const m15 = compare(15);
-            const h1 = compare(60);
-
-            const detected = Boolean(
-              m5 &&
-              m5.volumeGrowth >= 1.5 &&
-              m5.tradeGrowth >= 1.25 &&
-              d.b >= 60 &&
-              d.m > 0
-            );
-
-            const sustained = Boolean(
-              m15 &&
-              m15.volumeGrowth >= 1.3 &&
-              m15.priceGrowth > 0 &&
-              d.b >= 55
-            );
-
-            points.push({
-              time,
-              volume: d.v,
-              trades: d.n,
-              price: d.price
-            });
-
-            history.set(
-              d.address,
-              points.slice(-C.HISTORY_POINTS)
-            );
-
-            return {
-              m5,
-              m15,
-              h1,
-              detected,
-              sustained
-            };
-          }
-
-          // ==========================================
-          // MARKET FILTERS
-          // ==========================================
-
-          function buildCandidates(pairs) {
-
-            const candidates = [];
-
-            for (const [
-              address,
-              pair
-            ] of pairs) {
+            for (const [a, p] of best) {
 
               const l =
-                Number(pair.liquidity?.usd);
+                Number(p.liquidity.usd);
 
-              const v = pair.volume?.m5;
+              const v =
+                p.volume?.m5;
 
-              const buys =
-                pair.txns?.m5?.buys;
+              const x =
+                p.txns?.m5?.buys;
 
-              const sells =
-                pair.txns?.m5?.sells;
+              const y =
+                p.txns?.m5?.sells;
 
               const m =
-                pair.priceChange?.m5;
+                p.priceChange?.m5;
 
               const h =
-                pair.priceChange?.h1;
+                p.priceChange?.h1;
 
               const price =
-                Number(pair.priceUsd);
+                Number(p.priceUsd);
 
               if (
+
                 ![
-                  l,
-                  v,
-                  buys,
-                  sells,
-                  m,
-                  price
-                ].every(Number.isFinite)
+                  l, v, x, y, m, price
+                ].every(Number.isFinite) ||
+
+                x < 0 ||
+                y < 0 ||
+                x + y === 0 ||
+
+                l < 5000 ||
+                v < 100
+
               ) {
                 continue;
               }
 
-              if (
-                buys < 0 ||
-                sells < 0 ||
-                l <= 0 ||
-                price <= 0 ||
-                v < 0
-              ) {
-                continue;
+              const n = x + y;
+
+              const b = 100 * x / n;
+
+              const points =
+                history.get(a) || [];
+
+              function compare(k) {
+
+                const diff = t =>
+                  Math.abs(
+                    now - t.time - k * minute
+                  );
+
+                const old = points
+                  .slice()
+                  .sort(
+                    (u, w) =>
+                      diff(u) - diff(w)
+                  )[0];
+
+                if (
+                  !old ||
+
+                  diff(old) >
+                    (k === 5 ? 3 : 6) * minute
+                ) {
+                  return null;
+                }
+
+                return {
+
+                  vol:
+                    v / old.volume,
+
+                  trades:
+                    n / old.trades,
+
+                  change:
+                    100 * (
+                      price / old.price - 1
+                    )
+                };
               }
 
-              const n = buys + sells;
+              const f = compare(5);
 
-              if (n <= 0) continue;
+              const q = compare(15);
 
-              const b = 100 * buys / n;
+              const hour = compare(60);
 
-              const d = {
+              points.push({
 
-                address,
-                symbol: symbolOf(pair),
-
-                l,
-                v,
-                n,
-                b,
-                m,
-
-                h: Number.isFinite(h)
-                  ? h
-                  : null,
-
+                time: now,
                 price,
-                buys,
-                sells,
+                volume: v,
+                trades: n
+              });
 
-                safe: false,
-                top: null,
-                flags: 0
-              };
+              history.set(
+                a,
+                points.slice(-30)
+              );
 
-              if (
-                l >= 5000 &&
-                v >= 100
-              ) {
-                d.momentum = momentum(d);
-              }
-
-              if (cooldown.has(address)) {
-                continue;
-              }
+              // Minimum market requirements
 
               if (
-                l < C.MIN_LIQUIDITY ||
-                v < C.MIN_VOLUME ||
-                n < C.MIN_TRADES ||
-                b < C.MIN_BUY
-              ) {
-                continue;
-              }
 
-              if (
+                cool.has(a) ||
+
+                l < 10000 ||
+
+                v < 300 ||
+
+                n < 10 ||
+
+                b < 45 ||
+
                 m < -25 ||
+
                 m > 80 ||
 
+                h < -40 ||
+
+                l / v < 2.5 ||
+
                 (
-                  d.h !== null &&
-                  d.h < -40
-                ) ||
+                  m > 40 &&
+                  l < 30000
+                )
 
-                l / v < 2.5
               ) {
                 continue;
               }
 
-              if (
-                m > 40 &&
-                l < 30000
-              ) {
-                continue;
-              }
+              const fast = Boolean(
 
-              d.preScore =
+                f &&
+
+                f.vol >= 1.5 &&
+
+                f.trades >= 1.25 &&
+
+                b >= 60 &&
+
+                m > 0
+              );
+
+              const rising = Boolean(
+
+                q &&
+
+                q.vol >= 1.3 &&
+
+                q.change > 0 &&
+
+                b >= 55
+              );
+
+              const symbol = String(
+                p.baseToken.symbol || ''
+              )
+                .replace(
+                  /[^a-zA-Z0-9_-]/g,
+                  ''
+                )
+                .slice(0, 20) || 'TOKEN';
+
+              const pre =
 
                 Math.min(30, l / 2500) +
 
@@ -1549,158 +785,836 @@ jobs:
 
                 Math.min(20, n / 4) +
 
-                b * 0.25 +
+                b / 4 +
 
-                (
-                  d.momentum?.detected
-                    ? 10
-                    : 0
-                );
+                (fast ? 10 : 0);
 
-              candidates.push(d);
+              jobs.push({
+
+                a,
+                symbol,
+                l,
+                v,
+                n,
+                b,
+                m,
+                h,
+                price,
+
+                x,
+                y,
+
+                f,
+                q,
+                hour,
+
+                fast,
+                rising,
+
+                pre
+              });
             }
 
-            return candidates.sort(
-              (a, b) =>
-                b.preScore - a.preScore
+            return jobs.sort(
+              (a, b) => b.pre - a.pre
             );
           }
 
           // ==========================================
-          // SIGNAL TIERS
+          // THREE SIGNAL TIERS
           // ==========================================
 
-          function tier(d, a) {
+          function classify(d) {
+
+            const {
+              l,
+              v,
+              n,
+              b,
+              m,
+              h,
+              top,
+              flags,
+              ai
+            } = d;
 
             if (
-              !d.safe ||
-              !Number.isFinite(d.top) ||
-              d.top >= C.MAX_CONCENTRATION ||
-              a?.risk === "high"
+              ai?.risk === 'high'
             ) {
               return 0;
             }
 
-            // PREMIUM
+            // PREMIUM SIGNAL
 
             if (
-              d.l >= 40000 &&
-              d.v >= 3000 &&
-              d.b >= 65 &&
-              d.n >= 18 &&
-              d.top < 35 &&
-              !d.flags &&
-              d.m >= -10 &&
-              d.m <= 25 &&
-              d.h !== null &&
-              d.h > -20 &&
-              a?.score >= 8 &&
-              a.risk === "low" &&
-              a.verdict === "INTERESTING"
+
+              l >= 40000 &&
+
+              v >= 3000 &&
+
+              b >= 65 &&
+
+              n >= 18 &&
+
+              top < 35 &&
+
+              !flags &&
+
+              m >= -10 &&
+
+              m <= 25 &&
+
+              Number.isFinite(h) &&
+
+              h > -20 &&
+
+              ai?.score >= 8 &&
+
+              ai.risk === 'low' &&
+
+              ai.verdict === 'INTERESTING'
+
             ) {
               return 3;
             }
 
-            // POTENTIAL
+            // POTENTIAL SIGNAL
 
             if (
-              d.l >= 20000 &&
-              d.v >= 1000 &&
-              d.b >= 55 &&
-              d.top < 45 &&
-              a?.score >= 6 &&
-              a.verdict === "INTERESTING"
+
+              l >= 20000 &&
+
+              v >= 1000 &&
+
+              b >= 55 &&
+
+              top < 45 &&
+
+              ai?.score >= 6 &&
+
+              ai.verdict === 'INTERESTING'
+
             ) {
               return 2;
             }
 
             // EARLY WATCHLIST
 
-            if (
-              d.l >= 10000 &&
-              d.v >= 300 &&
-              d.b >= 45 &&
-              d.n >= 10
-            ) {
-              return 1;
-            }
-
-            return 0;
+            return 1;
           }
 
           // ==========================================
-          // SOLVEX SCORE
+          // SOLVEX SCORE 0-100
           // ==========================================
 
           function score(d) {
 
-            let value = 0;
+            const {
+              l,
+              v,
+              n,
+              b,
+              m,
+              top,
+              flags,
+              ai
+            } = d;
 
-            value += Math.min(20, d.l / 3000);
+            const s =
 
-            value += Math.min(15, d.v / 400);
+              Math.min(20, l / 3000) +
 
-            value += Math.min(10, d.n / 5);
+              Math.min(15, v / 400) +
 
-            value += clamp(
-              (d.b - 40) * 0.6,
-              0,
-              15
-            );
+              Math.min(10, n / 5) +
 
-            if (d.ai) {
-              value += d.ai.score * 2.5;
-            }
-
-            if (d.momentum?.detected) {
-              value += 7;
-            }
-
-            if (d.momentum?.sustained) {
-              value += 3;
-            }
-
-            if (
-              d.momentum?.h1?.priceGrowth > 0
-            ) {
-              value += 2;
-            }
-
-            if (d.top < 25) value += 3;
-            if (d.top >= 35) value -= 8;
-            if (d.top >= 45) value -= 8;
-
-            if (d.flags > 0) {
-
-              value -= Math.min(
+              Math.min(
                 15,
-                d.flags * 5
+                (b - 40) * 0.6
+              ) +
+
+              (ai?.score || 0) * 2.5 +
+
+              (d.fast ? 7 : 0) +
+
+              (d.rising ? 3 : 0) +
+
+              (
+                d.hour?.change > 0
+                  ? 2
+                  : 0
+              ) +
+
+              (top < 25 ? 3 : 0) -
+
+              (top >= 35 ? 8 : 0) -
+
+              (top >= 45 ? 8 : 0) -
+
+              Math.min(
+                15,
+                flags * 5
+              ) -
+
+              (m > 35 ? 10 : 0) -
+
+              (m < -10 ? 8 : 0) -
+
+              (
+                ai?.risk === 'medium'
+                  ? 5
+                  : 0
+              ) -
+
+              (
+                ai?.verdict === 'NOT INTERESTING'
+                  ? 10
+                  : 0
               );
-            }
-
-            if (d.m > 35) value -= 10;
-            if (d.m < -10) value -= 8;
-
-            if (d.ai?.risk === "medium") {
-              value -= 5;
-            }
-
-            if (
-              d.ai?.verdict ===
-              "NOT INTERESTING"
-            ) {
-              value -= 10;
-            }
 
             return Math.round(
-              clamp(value, 0, 100)
+              Math.max(
+                0,
+                Math.min(100, s)
+              )
             );
           }
 
-          function rank(list) {
+          // ==========================================
+          // TELEGRAM SIGNAL DESIGN
+          // ==========================================
 
-            return list
-              .filter(d => d.t > 0)
+          function message(d, i) {
+
+            return [
+
+              labels[d.t] + ' #' + (i + 1),
+
+              '',
+
+              '🪙 $' + d.symbol,
+
+              '⭐ SOLVEX Score: ' +
+                d.score +
+                '/100',
+
+              '',
+
+              '💰 Price: $' +
+                d.price.toPrecision(6),
+
+              '💧 Liquidity: $' +
+                Math.round(d.l)
+                  .toLocaleString('en-US'),
+
+              '📊 5m Volume: $' +
+                Math.round(d.v)
+                  .toLocaleString('en-US'),
+
+              '🔄 Transactions: ' +
+                d.n,
+
+              '',
+
+              '🟢 Buys: ' +
+                d.x,
+
+              '🔴 Sells: ' +
+                d.y,
+
+              '📈 Buy Pressure: ' +
+                pct(d.b),
+
+              '',
+
+              '⚡ 5m Change: ' +
+                pct(d.m),
+
+              '📈 15m Change: ' +
+                pct(d.q?.change),
+
+              '📊 1h Change: ' +
+                pct(d.h),
+
+              '📡 Volume growth: ' +
+
+                (
+                  d.f
+                    ? d.f.vol.toFixed(2) + 'x'
+                    : 'N/A'
+                ),
+
+              '',
+
+              d.fast
+
+                ? '🔥 Accelerating activity'
+
+                : d.rising
+
+                  ? '📈 Sustained activity'
+
+                  : 'No confirmed acceleration',
+
+              '',
+
+              '🤖 AI ANALYSIS',
+
+              'Model: ' +
+
+                (
+                  d.ai
+                    ? d.ai.model
+                    : 'Unavailable'
+                ),
+
+              'AI Score: ' +
+
+                (
+                  d.ai
+                    ? d.ai.score + '/10'
+                    : 'N/A'
+                ),
+
+              'Risk: ' +
+
+                (
+                  d.ai?.risk ||
+                  'Unknown'
+                ),
+
+              'Verdict: ' +
+
+                (
+                  d.ai?.verdict ||
+                  'Unverified'
+                ),
+
+              '',
+
+              '🛡 SECURITY CHECKS',
+
+              'RugCheck flags: ' +
+                d.flags,
+
+              'Top 10 accounts: ' +
+                pct(d.top),
+
+              '',
+
+              '📋 Contract Address:',
+
+              d.a,
+
+              '',
+
+              '📊 DexScreener:',
+
+              'https://dexscreener.com/solana/' +
+                d.a,
+
+              '',
+
+              '🔍 RugCheck:',
+
+              'https://rugcheck.xyz/tokens/' +
+                d.a
+
+            ].join('\n');
+          }
+
+          // ==========================================
+          // MAIN PROCESS
+          // ==========================================
+
+          async function main() {
+
+            console.log(
+              '================================'
+            );
+
+            console.log(
+              'SOLVEX AI V3.2 | DUAL GROQ'
+            );
+
+            console.log(
+              '================================'
+            );
+
+            if (!E.GROQ_API_KEY?.trim()) {
+
+              throw Error(
+                'Missing GROQ_API_KEY'
+              );
+            }
+
+            console.log(
+              '[CONFIG] Groq enabled'
+            );
+
+            console.log(
+              '[CONFIG] AI models:',
+              models.length
+            );
+
+            console.log(
+              '[CONFIG] RPC providers:',
+              rpc.length
+            );
+
+            // ======================================
+            // MANUAL AI TEST
+            // ======================================
+
+            if (E.TEST === 'true') {
+
+              console.log(
+                '[TEST] Testing both Groq models.'
+              );
+
+              const results = {};
+
+              for (const m of models) {
+
+                const result = await attempt(
+
+                  m,
+
+                  () => ask(m, {
+
+                    synthetic: true,
+
+                    liquidity: 45000,
+
+                    volume5m: 3200,
+
+                    buyPercent: 65,
+
+                    trades: 45,
+
+                    top10Percent: 25,
+
+                    change5m: 4.5
+                  })
+                );
+
+                results[m] =
+                  result ? 'SUCCESS' : 'FAILED';
+              }
+
+              S.lastGroqTest = {
+                results,
+                time: Date.now()
+              };
+
+              save();
+
+              if (issues.size) {
+
+                console.log(
+                  '[TEST] One or more models failed.'
+                );
+
+                process.exitCode = 1;
+
+              } else {
+
+                console.log(
+                  '[TEST] BOTH GROQ MODELS SUCCESS'
+                );
+              }
+
+              return;
+            }
+
+            if (
+              !E.TELEGRAM_BOT_TOKEN ||
+              !E.TELEGRAM_CHAT_ID
+            ) {
+              throw Error(
+                'Missing Telegram secrets'
+              );
+            }
+
+            // ======================================
+            // CLEANUP
+            // ======================================
+
+            for (const [a, t] of cool) {
+
+              if (t <= now) {
+                cool.delete(a);
+              }
+            }
+
+            for (const [a, h] of history) {
+
+              if (
+                !h.length ||
+
+                now - h.at(-1).time >
+                75 * minute
+              ) {
+                history.delete(a);
+              }
+            }
+
+            for (const [id, p] of perf) {
+
+              if (
+                now - p.entryTime >
+                86400000
+              ) {
+                perf.delete(id);
+              }
+            }
+
+            // ======================================
+            // FETCH MARKET AND TRACKED SIGNALS
+            // ======================================
+
+            const ids = await discover();
+
+            const all = await pairs(
+
+              [
+                ...new Set(
+
+                  [
+                    ...ids,
+
+                    ...[...perf.values()]
+                      .map(p => p.address)
+                  ]
+                )
+              ]
+            );
+
+            // ======================================
+            // PERFORMANCE TRACKING
+            // ======================================
+
+            for (const p of perf.values()) {
+
+              const price = Number(
+                all.get(p.address)?.priceUsd
+              );
+
+              for (const c of p.checkpoints) {
+
+                const delay =
+
+                  now -
+                  p.entryTime -
+                  c.minutes * minute;
+
+                if (
+                  c.completed ||
+                  delay < 0
+                ) {
+                  continue;
+                }
+
+                if (delay > 7 * minute) {
+
+                  c.completed = true;
+                  c.missed = true;
+
+                  continue;
+                }
+
+                if (price > 0) {
+
+                  Object.assign(c, {
+
+                    completed: true,
+
+                    observedAt: now,
+
+                    price,
+
+                    change:
+                      100 * (
+                        price / p.entryPrice - 1
+                      )
+                  });
+
+                  console.log(
+
+                    '[PERFORMANCE]',
+
+                    p.symbol,
+
+                    c.minutes + 'm',
+
+                    pct(c.change)
+                  );
+                }
+              }
+            }
+
+            const jobs = candidates(
+
+              new Map(
+
+                [...all].filter(
+                  ([a]) => ids.includes(a)
+                )
+              )
+            );
+
+            console.log(
+              '[MARKET] Tokens:',
+              ids.length
+            );
+
+            console.log(
+              '[MARKET] Candidates:',
+              jobs.length
+            );
+
+            save();
+
+            // ======================================
+            // DUPLICATE PROTECTION
+            // ======================================
+
+            if (
+
+              S.sentSlot === slot ||
+
+              (
+                S.activeWindowId === slot &&
+                S.sentSignals?.length
+              )
+
+            ) {
+
+              console.log(
+                '[TELEGRAM] Already sent in this window.'
+              );
+
+              console.log(
+                '[HISTORY] Updated successfully.'
+              );
+
+              return;
+            }
+
+            // ======================================
+            // SECURITY AND AI CHECKS
+            // ======================================
+
+            const checked = [];
+
+            const queue = [...models];
+
+            let rpcSuccess = 0;
+
+            let rpcFailures = 0;
+
+            let rugSuccess = 0;
+
+            let ai120Success = 0;
+
+            let ai20Success = 0;
+
+            for (const d of jobs.slice(0, 15)) {
+
+              if (
+
+                Date.now() - now > 240000 ||
+
+                Math.floor(
+                  Date.now() / 900000
+                ) !== slot
+
+              ) {
+                break;
+              }
+
+              console.log(
+                '[CHECKING]',
+                d.symbol
+              );
+
+              const r = await attempt(
+
+                'RugCheck',
+
+                () => api(
+
+                  'https://api.rugcheck.xyz/v1/tokens/' +
+
+                  d.a +
+
+                  '/report/summary'
+                )
+              );
+
+              if (
+
+                !Array.isArray(r?.risks) ||
+
+                r.rugged === true ||
+
+                r.risks.some(x =>
+
+                  ![
+                    'low',
+                    'info',
+                    'warn',
+                    'warning'
+                  ].includes(
+                    String(
+                      x?.level
+                    ).toLowerCase()
+                  ) ||
+
+                  /mint authority|freeze authority|unlocked|honeypot|blacklist|lp not locked|can remove liquidity/i.test(
+                    x?.name
+                  )
+                )
+
+              ) {
+
+                console.log(
+                  '[SKIP]',
+                  d.symbol,
+                  'RugCheck failed'
+                );
+
+                continue;
+              }
+
+              rugSuccess++;
+
+              d.flags = r.risks.length;
+
+              d.top = await holders(d.a);
+
+              if (d.top === null) {
+
+                rpcFailures++;
+
+                console.log(
+                  '[SKIP]',
+                  d.symbol,
+                  'RPC unavailable'
+                );
+
+                continue;
+              }
+
+              rpcSuccess++;
+
+              if (d.top >= 55) {
+
+                console.log(
+                  '[SKIP]',
+                  d.symbol,
+                  'High concentration'
+                );
+
+                continue;
+              }
+
+              // ==================================
+              // DUAL AI MODEL FALLBACK
+              // ==================================
+
+              while (
+                queue.length &&
+                !d.ai
+              ) {
+
+                const model = queue.shift();
+
+                console.log(
+                  '[AI] Trying',
+                  model,
+                  d.symbol
+                );
+
+                d.ai = await attempt(
+
+                  model,
+
+                  () => ask(model, {
+
+                    liquidity: d.l,
+
+                    volume5m: d.v,
+
+                    trades: d.n,
+
+                    buyPercent: d.b,
+
+                    change5m: d.m,
+
+                    change1h: d.h,
+
+                    top10Percent: d.top,
+
+                    rugFlags: d.flags,
+
+                    accelerating: d.fast,
+
+                    sustained: d.rising
+                  })
+                );
+
+                if (d.ai) {
+
+                  if (model === models[0]) {
+                    ai120Success++;
+                  } else {
+                    ai20Success++;
+                  }
+
+                  console.log(
+
+                    '[AI RESULT]',
+
+                    d.symbol,
+
+                    d.ai.score + '/10',
+
+                    d.ai.risk,
+
+                    d.ai.verdict
+                  );
+                }
+              }
+
+              d.t = classify(d);
+
+              d.score = score(d);
+
+              if (d.t) {
+
+                checked.push(d);
+
+                console.log(
+
+                  '[QUALIFIED]',
+
+                  d.symbol,
+
+                  'Tier:',
+                  d.t,
+
+                  'Score:',
+                  d.score
+                );
+              }
+            }
+
+            // ======================================
+            // SELECT BEST TWO COINS
+            // ======================================
+
+            const picks = checked
 
               .sort(
                 (x, y) =>
@@ -1712,547 +1626,43 @@ jobs:
                   y.v - x.v
               )
 
-              .slice(0, C.MAX_SIGNALS);
-          }
+              .slice(0, 2);
 
-          // ==========================================
-          // PERFORMANCE TRACKING
-          // ==========================================
+            const count = t =>
+              checked.filter(
+                d => d.t === t
+              ).length;
 
-          function register(d) {
-
-            const id =
-              d.address + ":" + slot;
-
-            performance.set(id, {
-
-              address: d.address,
-              symbol: d.symbol,
-              tier: d.t,
-
-              entryPrice: d.price,
-              entryTime: Date.now(),
-
-              checkpoints:
-                C.CHECKPOINTS.map(
-                  minutes => ({
-
-                    minutes,
-                    completed: false,
-                    change: null
-                  })
-                )
-            });
-          }
-
-          async function updatePerformance() {
-
-            const active = [
-              ...performance.values()
-            ].filter(item =>
-
-              item.checkpoints.some(
-                point =>
-
-                  !point.completed &&
-
-                  Date.now() -
-                    item.entryTime >=
-                  point.minutes * 60000
-              )
+            console.log(
+              '[PREMIUM]',
+              count(3)
             );
 
-            if (!active.length) return;
-
-            const pairs = await getPairs(
-              active.map(item => item.address)
+            console.log(
+              '[POTENTIAL]',
+              count(2)
             );
 
-            for (const item of active) {
-
-              const pair = pairs.get(
-                item.address
-              );
-
-              const price =
-                Number(pair?.priceUsd);
-
-              for (const point of item.checkpoints) {
-
-                const elapsed =
-                  Date.now() - item.entryTime;
-
-                const target =
-                  point.minutes * 60000;
-
-                if (
-                  point.completed ||
-                  elapsed < target
-                ) {
-                  continue;
-                }
-
-                if (
-                  elapsed - target >
-                  7 * 60000
-                ) {
-
-                  point.completed = true;
-                  point.missed = true;
-
-                  continue;
-                }
-
-                if (
-                  !Number.isFinite(price) ||
-                  price <= 0
-                ) {
-                  continue;
-                }
-
-                point.completed = true;
-                point.price = price;
-                point.observedAt = Date.now();
-
-                point.change =
-
-                  (
-                    (price - item.entryPrice) /
-                    item.entryPrice
-                  ) * 100;
-
-                log(
-                  "[PERFORMANCE]",
-                  item.symbol,
-                  point.minutes + "m",
-                  pct(point.change)
-                );
-              }
-            }
-          }
-
-          function performanceSummary() {
-
-            const result = {};
-
-            for (const minutes of C.CHECKPOINTS) {
-
-              const changes = [
-
-                ...performance.values()
-
-              ].map(item =>
-
-                item.checkpoints.find(
-                  p => p.minutes === minutes
-                )?.change
-
-              ).filter(Number.isFinite);
-
-              result[minutes] = {
-
-                samples: changes.length,
-
-                positive: changes.filter(
-                  x => x > 0
-                ).length,
-
-                average: changes.length
-
-                  ? Number(
-
-                      (
-                        changes.reduce(
-                          (sum, x) => sum + x,
-                          0
-                        ) / changes.length
-
-                      ).toFixed(2)
-                    )
-
-                  : null
-              };
-            }
-
-            return result;
-          }
-
-          // ==========================================
-          // TELEGRAM SIGNAL MESSAGE
-          // ==========================================
-
-          function signalMessage(d, index) {
-
-            const label = {
-
-              3: "💎 PREMIUM SIGNAL",
-
-              2: "🚀 POTENTIAL SIGNAL",
-
-              1: "👀 EARLY WATCHLIST"
-
-            }[d.t];
-
-            const momentumText =
-
-              d.momentum?.detected
-
-                ? "🔥 Accelerating activity"
-
-                : d.momentum?.sustained
-
-                  ? "📈 Sustained activity"
-
-                  : "No confirmed acceleration";
-
-            const growth =
-              d.momentum?.m5?.volumeGrowth;
-
-            const volumeGrowth =
-              Number.isFinite(growth)
-
-                ? growth.toFixed(2) + "x"
-
-                : "N/A";
-
-            return [
-
-              label + " #" + index,
-
-              "",
-
-              "🪙 $" + d.symbol,
-
-              "⭐ SOLVEX Score: " +
-                d.score + "/100",
-
-              "",
-
-              "💰 Price: $" +
-                d.price.toPrecision(6),
-
-              "💧 Liquidity: $" +
-                money(d.l),
-
-              "📊 5m Volume: $" +
-                money(d.v),
-
-              "🔄 Transactions: " + d.n,
-
-              "",
-
-              "🟢 Buys: " + d.buys,
-
-              "🔴 Sells: " + d.sells,
-
-              "📈 Buy Pressure: " +
-                d.b.toFixed(1) + "%",
-
-              "",
-
-              "⚡ 5m Change: " +
-                pct(d.m),
-
-              "📈 15m Change: " +
-                pct(
-                  d.momentum?.m15?.priceGrowth
-                ),
-
-              "📊 1h Change: " +
-                pct(d.h),
-
-              "📡 Volume growth: " +
-                volumeGrowth,
-
-              momentumText,
-
-              "",
-
-              "🤖 AI ANALYSIS",
-
-              "Provider: " +
-                (d.ai?.provider || "Unavailable"),
-
-              "AI Score: " +
-
-                (d.ai
-                  ? d.ai.score + "/10"
-                  : "N/A"),
-
-              "Risk: " +
-                (d.ai?.risk || "Unknown"),
-
-              "Verdict: " +
-                (d.ai?.verdict || "Unverified"),
-
-              "",
-
-              "🛡 SECURITY CHECKS",
-
-              "RugCheck flags: " + d.flags,
-
-              "Top 10 accounts: " +
-                d.top.toFixed(2) + "%",
-
-              "",
-
-              "📋 Contract Address:",
-
-              d.address,
-
-              "",
-
-              "📊 DexScreener:",
-
-              "https://dexscreener.com/solana/" +
-                d.address,
-
-              "",
-
-              "🔍 RugCheck:",
-
-              "https://rugcheck.xyz/tokens/" +
-                d.address
-
-            ].join("\n");
-          }
-
-          async function telegram(text) {
-
-            const result = await api(
-
-              "https://api.telegram.org/bot" +
-                E.TELEGRAM_BOT_TOKEN +
-                "/sendMessage",
-
-              {
-                chat_id: E.TELEGRAM_CHAT_ID,
-
-                text,
-
-                disable_web_page_preview: true
-              }
+            console.log(
+              '[WATCHLIST]',
+              count(1)
             );
 
-            if (!result?.ok) {
-              throw Error(
-                "Telegram delivery failed"
-              );
-            }
-
-            return result.result.message_id;
-          }
-
-          // ==========================================
-          // MAIN PROCESS
-          // ==========================================
-
-          async function main() {
-
-            log("================================");
-            log("SOLVEX AI V3.1 | SOLANA PULSE");
-            log("================================");
-
-            cleanup();
-
-            if (E.TEST_GROK === "true") {
-
-              await testGrok();
-
-              return;
-            }
-
-            if (
-              !E.TELEGRAM_BOT_TOKEN ||
-              !E.TELEGRAM_CHAT_ID
-            ) {
-              throw Error(
-                "Missing Telegram secrets"
-              );
-            }
-
-            log(
-              "[CONFIG] RPC providers:",
-              rpcUrls.length
+            console.log(
+              '[SELECTED]',
+              picks.length
             );
 
-            log(
-              "[CONFIG] Groq:",
-              Boolean(GROQ.key)
-            );
-
-            log(
-              "[CONFIG] Grok:",
-              Boolean(GROK.key)
-            );
-
-            const addresses = await discover();
-
-            log(
-              "[MARKET] Tokens found:",
-              addresses.length
-            );
-
-            const pairs = await getPairs(
-              addresses
-            );
-
-            const candidates =
-              buildCandidates(pairs);
-
-            log(
-              "[MARKET] Candidates:",
-              candidates.length
-            );
-
-            await updatePerformance();
-
-            S.v3PerformanceSummary =
-              performanceSummary();
-
-            save();
-
-            if (
-              S.sentSlot === slot ||
-
-              (
-                S.activeWindowId === slot &&
-                S.sentSignals?.length
-              )
-            ) {
-
-              log(
-                "[TELEGRAM] Already sent."
-              );
-
-              log(
-                "[HISTORY] Updated successfully."
-              );
-
-              return;
-            }
-
-            const checked = [];
-
-            const shortlist = candidates.slice(
-              0,
-              C.MAX_CHECKS
-            );
-
-            for (const d of shortlist) {
-
-              if (
-                Math.floor(
-                  Date.now() / C.WINDOW
-                ) !== slot
-              ) {
-                break;
-              }
-
-              log(
-                "[CHECKING]",
-                d.symbol
-              );
-
-              const risk =
-                await rugCheck(d.address);
-
-              if (!risk?.safe) {
-
-                log(
-                  "[SKIP]",
-                  d.symbol,
-                  "Risk check failed"
-                );
-
-                continue;
-              }
-
-              rugSuccess++;
-
-              const top = await holders(
-                d.address
-              );
-
-              if (top === null) {
-
-                rpcFailures++;
-
-                log(
-                  "[SKIP]",
-                  d.symbol,
-                  "Holder data unavailable"
-                );
-
-                continue;
-              }
-
-              rpcSuccess++;
-
-              if (
-                top >= C.MAX_CONCENTRATION
-              ) {
-
-                log(
-                  "[SKIP]",
-                  d.symbol,
-                  "High concentration"
-                );
-
-                continue;
-              }
-
-              d.top = top;
-              d.safe = true;
-              d.flags = risk.flags;
-
-              d.ai = await analyze(d);
-
-              d.t = tier(d, d.ai);
-
-              if (!d.t) {
-                continue;
-              }
-
-              d.score = score(d);
-
-              checked.push(d);
-
-              log(
-                "[QUALIFIED]",
-                d.symbol,
-                "Tier:",
-                d.t,
-                "Score:",
-                d.score
-              );
-            }
-
-            const picks = rank(checked);
-
-            const premium = checked.filter(
-              d => d.t === 3
-            ).length;
-
-            const potential = checked.filter(
-              d => d.t === 2
-            ).length;
-
-            const watchlist = checked.filter(
-              d => d.t === 1
-            ).length;
-
-            log("[PREMIUM]", premium);
-            log("[POTENTIAL]", potential);
-            log("[WATCHLIST]", watchlist);
-            log("[SELECTED]", picks.length);
+            // ======================================
+            // TELEGRAM REPORT
+            // ======================================
 
             const line =
-              "━━━━━━━━━━━━━━━━━━";
+              '━━━━━━━━━━━━━━━━━━';
 
             const sections = [
 
-              "🚀 SOLVEX AI V3.1 | SOLANA PULSE",
+              '🚀 SOLVEX AI V3.2 | SOLANA PULSE',
 
               line
             ];
@@ -2261,18 +1671,15 @@ jobs:
 
               sections.push(
 
-                picks.map(
-                  (d, i) =>
-                    signalMessage(d, i + 1)
-                ).join(
-                  "\n\n" + line + "\n\n"
+                picks.map(message).join(
+                  '\n\n' + line + '\n\n'
                 )
               );
 
-            } else if (!pairs.size) {
+            } else if (!all.size) {
 
               sections.push(
-                "⚠️ Market data is temporarily unavailable."
+                '⚠️ Market data unavailable.'
               );
 
             } else if (
@@ -2283,7 +1690,7 @@ jobs:
             ) {
 
               sections.push(
-                "⚠️ Holder verification unavailable. Unverified tokens were skipped."
+                '⚠️ Holder verification unavailable. Unverified tokens were skipped.'
               );
 
             } else {
@@ -2291,11 +1698,15 @@ jobs:
               sections.push(
 
                 [
-                  "🔎 MARKET UPDATE",
-                  "",
-                  "No token passed all minimum checks.",
-                  "Monitoring continues automatically."
-                ].join("\n")
+                  '🔎 MARKET UPDATE',
+
+                  '',
+
+                  'No verified token matched our minimum filters.',
+
+                  'Monitoring continues automatically.'
+
+                ].join('\n')
               );
             }
 
@@ -2305,170 +1716,209 @@ jobs:
 
               [
 
-                "📡 MARKET OVERVIEW",
+                '📡 MARKET OVERVIEW',
 
-                "Tokens found: " +
-                  addresses.length,
+                'Tokens found: ' +
+                  ids.length,
 
-                "Market candidates: " +
-                  candidates.length,
+                'Market candidates: ' +
+                  jobs.length,
 
-                "💎 Premium: " + premium,
+                '💎 Premium: ' +
+                  count(3),
 
-                "🚀 Potential: " + potential,
+                '🚀 Potential: ' +
+                  count(2),
 
-                "👀 Watchlist: " + watchlist,
+                '👀 Watchlist: ' +
+                  count(1),
 
-                "🎯 Selected: " + picks.length
+                '🎯 Selected: ' +
+                  picks.length
 
-              ].join("\n")
+              ].join('\n')
             );
 
-            if (errors.size) {
+            if (issues.size) {
 
               sections.push(
-                "⚠️ Some checks were unavailable: " +
-                [...errors].join(", ")
+
+                '⚠️ Incomplete checks: ' +
+
+                [...issues].join(', ')
               );
             }
 
             sections.push(
-              "⏳ Next scheduled window in 15 minutes."
+              '⏳ Next scheduled window in 15 minutes.'
             );
 
             sections.push(
-              "⚠️ Automated screening only. Scores are not probabilities of profit. Memecoins can lose their entire value."
+              '⚠️ Automated screening only. Scores are not profit probabilities. Memecoins can lose their entire value.'
             );
 
-            const message = sections.join(
-              "\n\n"
+            const text = sections.join(
+              '\n\n'
             );
 
             if (
+
               Math.floor(
-                Date.now() / C.WINDOW
+                Date.now() / 900000
               ) !== slot
+
             ) {
-
-              save();
-
-              throw Error(
-                "Expired scan window"
-              );
+              throw Error('Expired scan');
             }
 
-            const messageId = await telegram(
-              message
+            console.log(
+              '[TELEGRAM] Sending report...'
             );
 
-            for (const d of picks) {
+            const sent = await api(
 
-              cooldown.set(
-                d.address,
-                Date.now() + C.COOLDOWN
-              );
+              'https://api.telegram.org/bot' +
 
-              register(d);
+              E.TELEGRAM_BOT_TOKEN +
+
+              '/sendMessage',
+
+              {
+
+                chat_id:
+                  E.TELEGRAM_CHAT_ID,
+
+                text,
+
+                disable_web_page_preview: true
+              }
+            );
+
+            if (!sent?.ok) {
+              throw Error('Telegram failed');
             }
+
+            // ======================================
+            // SAVE SIGNALS
+            // ======================================
 
             S.sentSlot = slot;
 
             S.lastTelegramMessageId =
-              messageId;
+              sent.result.message_id;
 
             S.lastScan = {
 
-              tokens: addresses.length,
+              tokens: ids.length,
 
-              candidates: candidates.length,
+              candidates: jobs.length,
 
-              checked: checked.length,
+              premium: count(3),
 
-              premium,
-              potential,
-              watchlist,
+              potential: count(2),
+
+              watchlist: count(1),
 
               selected: picks.length,
 
               rpcSuccess,
+
               rpcFailures,
 
               rugSuccess,
-              aiChecks,
 
-              grokSuccess,
-              groqSuccess,
+              ai120Success,
 
-              errors: [...errors]
+              ai20Success,
+
+              errors: [...issues]
             };
+
+            for (const d of picks) {
+
+              cool.set(
+
+                d.a,
+
+                Date.now() + 10800000
+              );
+
+              perf.set(
+
+                d.a + ':' + slot,
+
+                {
+
+                  address: d.a,
+
+                  symbol: d.symbol,
+
+                  tier: d.t,
+
+                  entryPrice: d.price,
+
+                  entryTime: Date.now(),
+
+                  checkpoints: period.map(
+
+                    minutes => ({
+
+                      minutes,
+
+                      completed: false,
+
+                      change: null
+                    })
+                  )
+                }
+              );
+            }
 
             save();
 
-            log("[TELEGRAM] SUCCESS");
+            console.log(
 
-            log(
-              "Message ID:",
-              messageId
+              '[TELEGRAM] SUCCESS',
+
+              sent.result.message_id
             );
 
-            log(
-              "RPC successful:",
+            console.log(
+              '[RPC] Successful:',
               rpcSuccess
             );
 
-            log(
-              "RPC failures:",
+            console.log(
+              '[RPC] Failures:',
               rpcFailures
             );
 
-            log(
-              "Grok successful:",
-              grokSuccess
+            console.log(
+              '[AI] GPT-OSS 120B successful:',
+              ai120Success
             );
 
-            log(
-              "Groq successful:",
-              groqSuccess
+            console.log(
+              '[AI] GPT-OSS 20B successful:',
+              ai20Success
             );
 
-            log(
-              "Groq requests:",
-              S.aiRequestTimestamps.length
+            console.log(
+              '[SCAN] COMPLETED'
             );
-
-            log(
-              "Grok requests:",
-              S.grokRequestTimestamps.length
-            );
-
-            log("[SCAN] COMPLETED");
           }
 
-          main().catch(error => {
-
-            const safe = [
-
-              "Expired scan window",
-              "Missing Telegram secrets",
-              "Telegram delivery failed",
-              "Missing XAI_API_KEY",
-              "Grok daily limit reached",
-              "Grok local cooldown",
-              "Grok test failed"
-
-            ];
+          main().catch(e => {
 
             console.error(
 
-              "[ERROR]",
+              /^(Missing GROQ_API_KEY|Missing Telegram secrets|HTTP \d+|Expired scan|Telegram failed)$/.test(
+                e.message
+              )
 
-              safe.includes(error.message) ||
+                ? e.message
 
-              /^HTTP \d+$/.test(error.message)
-
-                ? error.message
-
-                : "Scanner error. Check configuration and API availability."
+                : 'Scan failed'
             );
 
             process.exitCode = 1;
@@ -2476,9 +1926,9 @@ jobs:
 
           SOLVEX
 
-          node --check .solvex-v31.cjs
+          node --check .solvex-v32.cjs
 
-      - name: Run SOLVEX AI V3.1
+      - name: Run SOLVEX AI V3.2
 
         id: scan
         timeout-minutes: 9
@@ -2489,26 +1939,22 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
 
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           SOLANA_RPC_URL_BACKUP: ${{ secrets.SOLANA_RPC_URL_BACKUP }}
 
-          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
-          GROK_MODEL: ${{ vars.GROK_MODEL }}
-
-          TEST_GROK: ${{ inputs.test_grok || false }}
+          TEST: ${{ inputs.test_ai || false }}
 
         shell: bash
 
         run: |
           set -euo pipefail
 
-          echo "Starting SOLVEX AI V3.1..."
+          echo "Starting SOLVEX AI V3.2..."
 
-          node .solvex-v31.cjs
+          node .solvex-v32.cjs
 
-      - name: Save SOLVEX V3.1 state
+      - name: Save SOLVEX V3.2 state
 
         if: ${{ always() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure') }}
 
@@ -2541,7 +1987,7 @@ jobs:
 
           fi
 
-          git commit -m "Update SOLVEX V3.1 state [skip ci]"
+          git commit -m "Update SOLVEX V3.2 state [skip ci]"
 
           for attempt in 1 2 3; do
 
@@ -2572,108 +2018,164 @@ jobs:
 
           exit 1
 
-      - name: SOLVEX V3.1 Dashboard
+      - name: SOLVEX V3.2 Dashboard
 
         if: always()
 
         shell: bash
 
         run: |
-          echo "## SOLVEX AI V3.1" >> "$GITHUB_STEP_SUMMARY"
+          echo "## SOLVEX AI V3.2 - DUAL GROQ" >> "$GITHUB_STEP_SUMMARY"
 
           if [ -f scanner-state.json ]; then
 
             node <<'NODE'
 
-          const fs = require("node:fs");
+          const fs = require('node:fs');
 
           const s = JSON.parse(
             fs.readFileSync(
-              "scanner-state.json",
-              "utf8"
+              'scanner-state.json',
+              'utf8'
             )
           );
 
           const m = s.lastScan || {};
 
-          const report = [
-
-            "",
-            "### Last saved Telegram scan",
-            "",
-
-            "| Metric | Value |",
-            "|---|---:|",
-
-            `| Tokens | ${m.tokens ?? 0} |`,
-            `| Candidates | ${m.candidates ?? 0} |`,
-            `| Premium | ${m.premium ?? 0} |`,
-            `| Potential | ${m.potential ?? 0} |`,
-            `| Watchlist | ${m.watchlist ?? 0} |`,
-            `| Selected | ${m.selected ?? 0} |`,
-            `| RPC successful | ${m.rpcSuccess ?? 0} |`,
-            `| RPC failures | ${m.rpcFailures ?? 0} |`,
-            `| RugCheck passed | ${m.rugSuccess ?? 0} |`,
-            `| Groq successful | ${m.groqSuccess ?? 0} |`,
-            `| Grok successful | ${m.grokSuccess ?? 0} |`,
-            `| Groq requests | ${s.aiRequestTimestamps?.length ?? 0}/80 |`,
-            `| Grok requests | ${s.grokRequestTimestamps?.length ?? 0}/80 |`,
-            `| Telegram ID | ${s.lastTelegramMessageId ?? "N/A"} |`,
-            `| History records | ${s.v3History?.length ?? 0} |`,
-            `| Tracked signals | ${s.v3Performance?.length ?? 0} |`,
-            `| Updated | ${s.updatedAt ?? "N/A"} |`,
-
-            "",
-            "### Grok API test",
-            "",
-
-            s.lastGrokTest
-              ? (
-                  s.lastGrokTest.success
-                    ? "SUCCESS"
-                    : "FAILED: " +
-                      s.lastGrokTest.reason
-                )
-              : "Not tested yet",
-
-            "",
-            "### Last recorded AI error",
-            "",
-
-            s.lastAIError
-              ? s.lastAIError.provider +
-                " - " +
-                s.lastAIError.reason
-              : "No recorded error",
-
-            "",
-            "### Observed price performance",
-            "",
-
-            "| Period | Samples | Positive | Average change |",
-            "|---|---:|---:|---:|"
+          const models = [
+            'openai/gpt-oss-120b',
+            'openai/gpt-oss-20b'
           ];
 
-          for (const minutes of [5, 15, 30, 60]) {
+          const report = [
 
-            const p =
-              s.v3PerformanceSummary?.[minutes];
+            '',
+
+            '### Last saved Telegram scan',
+
+            '',
+
+            '| Metric | Value |',
+
+            '|---|---:|',
+
+            `| Tokens | ${m.tokens ?? 0} |`,
+
+            `| Candidates | ${m.candidates ?? 0} |`,
+
+            `| Premium | ${m.premium ?? 0} |`,
+
+            `| Potential | ${m.potential ?? 0} |`,
+
+            `| Watchlist | ${m.watchlist ?? 0} |`,
+
+            `| Selected | ${m.selected ?? 0} |`,
+
+            `| RPC successful | ${m.rpcSuccess ?? 0} |`,
+
+            `| RPC failures | ${m.rpcFailures ?? 0} |`,
+
+            `| RugCheck passed | ${m.rugSuccess ?? 0} |`,
+
+            `| GPT-OSS 120B successful | ${m.ai120Success ?? 0} |`,
+
+            `| GPT-OSS 20B successful | ${m.ai20Success ?? 0} |`,
+
+            `| GPT-OSS 120B requests | ${s.groq32?.[models[0]]?.length ?? 0}/96 |`,
+
+            `| GPT-OSS 20B requests | ${s.groq32?.[models[1]]?.length ?? 0}/96 |`,
+
+            `| Telegram ID | ${s.lastTelegramMessageId ?? 'N/A'} |`,
+
+            `| History records | ${s.v3History?.length ?? 0} |`,
+
+            `| Tracked signals | ${s.v3Performance?.length ?? 0} |`,
+
+            `| Updated | ${s.updatedAt ?? 'N/A'} |`,
+
+            '',
+
+            '### Last manual AI test',
+
+            '',
+
+            '| AI Model | Result |',
+
+            '|---|---|'
+          ];
+
+          for (const model of models) {
+
+            const result =
+              s.lastGroqTest?.results?.[model] ||
+              'Not tested';
 
             report.push(
-
-              `| ${minutes} min | ${p?.samples ?? 0} | ${p?.positive ?? 0} | ${p?.average != null ? p.average + "%" : "N/A"} |`
+              `| ${model} | ${result} |`
             );
           }
 
-          report.push("");
+          report.push(
+
+            '',
+
+            '### Observed price performance',
+
+            '',
+
+            '| Period | Samples | Positive | Average change |',
+
+            '|---|---:|---:|---:|'
+          );
+
+          const signals = (
+            s.v3Performance || []
+          ).map(item => item[1]);
+
+          for (const minutes of [5, 15, 30, 60]) {
+
+            const changes = signals.map(
+
+              signal =>
+
+                signal.checkpoints.find(
+
+                  point =>
+                    point.minutes === minutes
+
+                )?.change
+
+            ).filter(Number.isFinite);
+
+            const positive = changes.filter(
+              x => x > 0
+            ).length;
+
+            const average = changes.length
+
+              ? (
+                  changes.reduce(
+                    (sum, x) => sum + x,
+                    0
+                  ) / changes.length
+                ).toFixed(2) + '%'
+
+              : 'N/A';
+
+            report.push(
+              `| ${minutes} min | ${changes.length} | ${positive} | ${average} |`
+            );
+          }
+
+          report.push('');
 
           report.push(
-            "Observed price changes exclude trading fees, slippage and missed observations."
+            'Observed price changes exclude trading fees, slippage and missed observations.'
           );
 
           fs.appendFileSync(
             process.env.GITHUB_STEP_SUMMARY,
-            report.join("\n")
+            report.join('\n')
           );
 
           NODE
