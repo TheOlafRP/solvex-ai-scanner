@@ -1411,6 +1411,7 @@ jobs:
             // ======================================
 
             const checked = [];
+            const rejected = new Map();
 
             const queue = [...models]; // both review the first eligible candidate
 
@@ -1483,6 +1484,7 @@ jobs:
 
               ) {
 
+                rejected.set(d.a,Array.isArray(r?.risks)?'RugCheck risk filter failed':'RugCheck unavailable');
                 console.log(
                   '[SKIP]',
                   d.symbol,
@@ -1501,6 +1503,7 @@ jobs:
               if (d.top === null) {
 
                 rpcFailures++;
+                rejected.set(d.a,'Holder check unavailable');
 
                 console.log(
                   '[SKIP]',
@@ -1514,6 +1517,7 @@ jobs:
               rpcSuccess++;
 
               if (d.top >= 55) {
+                rejected.set(d.a,'High concentration: top 10 accounts hold '+pct(d.top));
 
                 console.log(
                   '[SKIP]',
@@ -1574,7 +1578,7 @@ jobs:
                 }
               }
               const votes=d.votes||[];
-              if(votes.some(v=>v.risk==='high'))continue;
+              if(votes.some(v=>v.risk==='high')){rejected.set(d.a,'High risk flagged by AI');continue;}
               if(votes.length===2){
                 d.ai={model:'Dual Groq',score:Math.min(...votes.map(v=>v.score)),
                   risk:votes.some(v=>v.risk==='medium')?'medium':'low',
@@ -1660,49 +1664,58 @@ jobs:
               line
             ];
 
-            if (picks.length) {
-
-              sections.push(
-
-                picks.map(message).join(
-                  '\n\n' + line + '\n\n'
-                )
-              );
-
-            } else if (!all.size) {
-
-              sections.push(
-                '⚠️ Market data unavailable.'
-              );
-
-            } else if (
-
-              rpcFailures > 0 &&
-              rpcSuccess === 0
-
-            ) {
-
-              sections.push(
-                '⚠️ Holder verification unavailable. Unverified tokens were skipped.'
-              );
-
-            } else {
-
-              sections.push(
-
-                [
-                  '🔎 MARKET UPDATE',
-
-                  '',
-
-                  'No verified token matched our minimum filters.',
-
-                  'Monitoring continues automatically.'
-
-                ].join('\n')
-              );
+            // Display-only entries never enter picks, cooldowns, AI stats or paper trades.
+            const pool = new Map()
+            const amounts = n=>Number.isFinite(n)&&n>=0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:2}):'N/A'
+            function addMarket(p) {
+              const a=p?.baseToken?.address, price=Number(p?.priceUsd), l=Number(p?.liquidity?.usd)
+              const symbol=String(p?.baseToken?.symbol||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,20)
+              if(p?.chainId!=='solana'||!valid(a)||!symbol||/^(W?SOL|USDC|USDT|USDH|PYUSD|USDS|USDG)$/i.test(symbol)||
+                 !(price>0&&Number.isFinite(price)&&l>0&&Number.isFinite(l))||picks.some(d=>d.a===a)||pool.get(a)?.l>=l)return
+              const v=p.volume?.m5, m=p.priceChange?.m5, h=p.priceChange?.h1
+              const x=p.txns?.m5?.buys,y=p.txns?.m5?.sells,n=x+y
+              const why=rejected.get(a) || (cool.has(a)?'Recently reported':
+                l<10000?'Liquidity below $10k':
+                ![x,y,v,m].every(Number.isFinite)?'Incomplete market data':
+                v<300?'5m volume below $300':n<10?'Fewer than 10 trades in 5m':
+                x/n<0.45?'Buy share below 45%':
+                m< -25||m>80||h< -40||m>40&&l<30000?'Price move outside filters':
+                l/v<2.5?'Low liquidity relative to volume':'Full checks not completed')
+              const rank=Math.log1p(l)*0.4+Math.log1p(Math.max(0,v||0))+Math.log1p(Math.max(0,n||0))
+              pool.set(a,{a,symbol,l,v,m,price,why,rank})
             }
-
+            if(picks.length<2){
+              for(const a of ids)addMarket(all.get(a))
+              if(pool.size+picks.length<2){
+                for(const a of all.values())addMarket(a)
+                for(const q of ['pump','raydium','solana']){
+                  if(pool.size+picks.length>=2)break
+                  const extra=await attempt('DEX',()=>api(dex+'/latest/dex/search?q='+q))
+                  if(Array.isArray(extra?.pairs))extra.pairs.forEach(addMarket)
+                }
+              }
+            }
+            const extras=[]
+            for(const p of [...pool.values()].sort((a,b)=>
+             Number(rejected.has(a.a))-Number(rejected.has(b.a))||
+             Number(cool.has(a.a))-Number(cool.has(b.a))||
+             Number(S.lastShown?.includes(a.a)??false)-Number(S.lastShown?.includes(b.a)??false)||b.rank-a.rank)){
+             if(extras.length+picks.length>=2)break
+             extras.push(p)
+            }
+            const cards=picks.map(message)
+            for(const p of extras)cards.push([
+             '⚠️ MARKET ONLY #'+(cards.length+1)+' · $'+p.symbol,
+             'NOT A SIGNAL · Safety not confirmed',
+             'Reason: '+p.why,
+             'Price: $'+p.price.toPrecision(6)+' · 5m: '+pct(p.m),
+             'Liquidity: '+amounts(p.l)+' · 5m volume: '+amounts(p.v),
+             'CA: '+p.a,
+             'https://dexscreener.com/solana/'+p.a
+            ].join('\n'))
+            if(cards.length)sections.push(cards.join('\n\n'+line+'\n\n'))
+            if(cards.length<2)sections.push('⚠️ Not enough distinct Solana tokens with current prices and liquidity.')
+            console.log('[DISPLAYED]',cards.length,'[MARKET ONLY]',extras.length)
             sections.push(line);
 
             sections.push(
@@ -1751,6 +1764,7 @@ jobs:
             );
 
             if(daily)sections.push(['📊 DAILY • '+new Date(today-day).toISOString().slice(0,10)+' UTC',...stats(yesterday)].join('\n'));
+            if(sections.join("\n\n").length>4050 && daily)sections.pop();
             const text = sections.join(
               '\n\n'
             );
@@ -1801,12 +1815,14 @@ jobs:
             // ======================================
 
             S.sentSlot = slot;
-            if(daily)S.report4=today;
+            if(daily&&text.includes('📊 DAILY'))S.report4=today;
 
             S.lastTelegramMessageId =
               sent.result.message_id;
 
+            S.lastShown=[...picks,...extras].map(p=>p.a);
             S.lastScan = {
+              displayed:cards.length,marketOnly:extras.map(p=>({symbol:p.symbol,address:p.a,reason:p.why})),
 
               tokens: ids.length,
 
